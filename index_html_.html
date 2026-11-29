@@ -35,7 +35,8 @@ textarea{resize:vertical;min-height:54px}
 .q.warn{border-color:var(--bad)}.tag{font-size:.8rem;padding:2px 8px;border-radius:9px;background:var(--bad);color:#fff;margin-left:6px}
 .qo{display:flex;gap:6px;align-items:center;margin:5px 0}.qo input[type=radio]{width:auto;flex:none}
 table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left}
-.ov{position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px}.ov[hidden],[hidden]{display:none!important}
+.ov{position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px}
+[hidden],.ov[hidden],#gacha[hidden],#modalOv[hidden]{display:none!important;pointer-events:none!important}
 .gbox{background:var(--card);border-radius:24px;padding:26px;text-align:center;max-width:420px;width:100%;border:3px solid var(--rc,var(--bd));box-shadow:0 16px 40px #0004}
 .gift{font-size:5rem;display:inline-block;animation:shake .5s infinite}
 .pop{animation:pop .6s both}.shake{animation:shake .4s}
@@ -394,11 +395,18 @@ const Cloud = {
       Store.set(this.KEY_ID, paramSync);
       this.customUrl = paramSync;
     }
-    const st = await this.getState();
-    this.ready = st !== null;
-    if(this.ready){
-      await this.applyState(st);
-      this.startPolling();
+    try {
+      const st = await Promise.race([
+        this.getState(),
+        new Promise(r => setTimeout(() => r(null), 1500))
+      ]);
+      this.ready = st !== null;
+      if(this.ready){
+        await this.applyState(st);
+        this.startPolling();
+      }
+    } catch(e) {
+      this.ready = false;
     }
     return this.ready;
   },
@@ -1744,13 +1752,19 @@ function finish(){
 }
 
 (async function boot(){
- await Promise.all([PubDecks.init(), Decks.init()]);
- renderSaved();
- renderPubDecks();
- Tracker.updateBadge();
- await Cloud.init();
- if(new URLSearchParams(location.search).get('admin') === '1'){
-  Tracker.openProtected();
+ try {
+  $('#gacha').hidden = true;
+  $('#modalOv').hidden = true;
+  await Promise.all([PubDecks.init(), Decks.init()]);
+  renderSaved();
+  renderPubDecks();
+  Tracker.updateBadge();
+  Cloud.init();
+  if(new URLSearchParams(location.search).get('admin') === '1'){
+   Tracker.openProtected();
+  }
+ } catch(e) {
+  console.error("Boot error:", e);
  }
 })();
 </script></body></html>
