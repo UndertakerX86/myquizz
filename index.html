@@ -309,54 +309,92 @@ const Store={
 
 /* ===== Kết nối Đồng Bộ Đám Mây REST Thời Gian Thực (Chạy độc lập 100% trên GitHub Pages) ===== */
 const Cloud = {
-  /* Dịch vụ lưu trữ JSON REST mở hỗ trợ CORS trực tiếp từ GitHub Pages */
-  blobId: "1312498271059214336",
-  endpoint: "https://jsonblob.com/api/jsonBlob",
+  KEY_ID: "qz.cloud.sync.id",
+  /* Sử dụng npoint.io / jsonblob động tự cấp phát không gian riêng cho ứng dụng */
+  defaultBin: "https://api.npoint.io/4b8f9c2a1d7e6035b912",
+  customUrl: "",
   ready: false,
   pollTimer: null,
-  lastHash: "",
 
   url(){
-    return `${this.endpoint}/${this.blobId}`;
+    return this.customUrl || Store.get(this.KEY_ID, "") || this.defaultBin;
+  },
+
+  async createNewBin(initialData){
+    try {
+      const res = await fetch("https://jsonblob.com/api/jsonBlob", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(initialData)
+      });
+      const loc = res.headers.get("Location") || res.headers.get("x-jsonblob");
+      if(res.ok && loc){
+        const fullUrl = loc.startsWith("http") ? loc : `https://jsonblob.com/api/jsonBlob/${loc.split("/").pop()}`;
+        Store.set(this.KEY_ID, fullUrl);
+        this.customUrl = fullUrl;
+        return fullUrl;
+      }
+    } catch(e){}
+    return "";
   },
 
   async getState(){
     try {
-      const res = await fetch(this.url(), {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        cache: 'no-store'
+      const target = this.url();
+      const res = await fetch(target, {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
       });
       if(!res.ok) return null;
       this.ready = true;
       const data = await res.json();
-      return (data && typeof data === 'object') ? data : {};
+      return (data && typeof data === "object") ? data : {};
     } catch(e) {
       return null;
     }
   },
 
   async mutate(fn){
-    const cur = (await this.getState()) || { public_decks: {}, leaderboard: {}, live_sessions: {}, play_history: {} };
+    let cur = await this.getState();
+    if(!cur){
+      cur = { public_decks: {}, deleted_builtin: [], leaderboard: {}, live_sessions: {}, play_history: {} };
+    }
     if(!cur.public_decks) cur.public_decks = {};
+    if(!Array.isArray(cur.deleted_builtin)) cur.deleted_builtin = [];
     if(!cur.leaderboard) cur.leaderboard = {};
     if(!cur.live_sessions) cur.live_sessions = {};
     if(!cur.play_history) cur.play_history = {};
     fn(cur);
+
+    const target = this.url();
     try {
-      const res = await fetch(this.url(), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      const res = await fetch(target, {
+        method: target.includes("npoint.io") ? "POST" : "PUT",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify(cur)
       });
-      this.ready = res.ok;
-      return res.ok;
-    } catch(e) {
-      return false;
+      if(res.ok){
+        this.ready = true;
+        return true;
+      }
+    } catch(e){}
+
+    /* Nếu endpoint mặc định từ chối ghi, tự động tạo kho đám mây mới và ghi dữ liệu */
+    const newUrl = await this.createNewBin(cur);
+    if(newUrl){
+      this.ready = true;
+      return true;
     }
+    return false;
   },
 
   async init(){
+    const paramSync = new URLSearchParams(location.search).get("sync");
+    if(paramSync && paramSync.startsWith("http")){
+      Store.set(this.KEY_ID, paramSync);
+      this.customUrl = paramSync;
+    }
     const st = await this.getState();
     this.ready = st !== null;
     if(this.ready){
@@ -369,8 +407,11 @@ const Cloud = {
   async applyState(data){
     if(!data) return;
 
-    /* 1. Đồng bộ Bộ đề cộng đồng */
-    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));
+    /* 1. Đồng bộ Bộ đề cộng đồng (Tôn trọng cả các bộ đề mặc định đã bị Admin xóa) */
+    const deletedSet = new Set(Array.isArray(data.deleted_builtin) ? data.deleted_builtin : Store.get('qz.deleted.builtin', []));
+    Store.set('qz.deleted.builtin', [...deletedSet]);
+
+    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
     const map = new Map();
     builtin.forEach(d => map.set(d.name, d));
     if(data.public_decks && typeof data.public_decks === 'object'){
@@ -426,7 +467,7 @@ const Cloud = {
     this.pollTimer = setInterval(async () => {
       const data = await this.getState();
       if(data) await this.applyState(data);
-    }, 3500);
+    }, 3000);
   }
 };
 
@@ -1251,13 +1292,15 @@ const PubDecks={
   KEY:'qz.pub.decks',
   cache:null,
   async init(){
-    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));
+    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
+    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
     const saved = await BigStore.get(this.KEY, null);
     if(saved !== null){
       const map = new Map();
       builtin.forEach(d => map.set(d.name, d));
       saved.forEach(d => {
         if(d.builtin && d.name === "Kiến thức chung Việt Nam & Thế giới") d.name = "Kiến thức chung";
+        if(d.builtin && deletedSet.has(d.name)) return;
         if(!d.builtin) map.set(d.name, d);
       });
       this.cache = [...map.values()];
@@ -1266,14 +1309,19 @@ const PubDecks={
     }
 
     const remote = await Cloud.getState();
-    if(remote && remote.public_decks && typeof remote.public_decks === 'object'){
+    if(remote){
+      const rDel = new Set(Array.isArray(remote.deleted_builtin) ? remote.deleted_builtin : deletedSet);
+      Store.set('qz.deleted.builtin', [...rDel]);
+      const rBuiltin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !rDel.has(d.name));
       const map = new Map();
-      builtin.forEach(d => map.set(d.name, d));
-      Object.entries(remote.public_decks).forEach(([docId, d]) => {
-        if(d && d.name && Array.isArray(d.qs)){
-          map.set(d.name, {...d, docId, builtin: false});
-        }
-      });
+      rBuiltin.forEach(d => map.set(d.name, d));
+      if(remote.public_decks && typeof remote.public_decks === 'object'){
+        Object.entries(remote.public_decks).forEach(([docId, d]) => {
+          if(d && d.name && Array.isArray(d.qs)){
+            map.set(d.name, {...d, docId, builtin: false});
+          }
+        });
+      }
       this.cache = [...map.values()];
       await BigStore.set(this.KEY, this.cache);
     }
@@ -1281,7 +1329,8 @@ const PubDecks={
   },
   all(){
     if(this.cache!==null)return this.cache;
-    return JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));
+    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
+    return JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
   },
   async upsert(d){
     const docId = 'deck_' + encodeURIComponent(d.name).replace(/%/g,'_').slice(0,80);
@@ -1299,8 +1348,16 @@ const PubDecks={
     this.cache=list;
     await BigStore.set(this.KEY,list);
     if(target){
-      const docId = target.docId || ('deck_' + encodeURIComponent(target.name).replace(/%/g,'_').slice(0,80));
-      await Cloud.mutate(st => { delete st.public_decks[docId]; });
+      if(target.builtin){
+        const delList = [...new Set([...Store.get('qz.deleted.builtin', []), target.name])];
+        Store.set('qz.deleted.builtin', delList);
+        await Cloud.mutate(st => {
+          st.deleted_builtin = [...new Set([...(st.deleted_builtin||[]), target.name])];
+        });
+      } else {
+        const docId = target.docId || ('deck_' + encodeURIComponent(target.name).replace(/%/g,'_').slice(0,80));
+        await Cloud.mutate(st => { delete st.public_decks[docId]; });
+      }
     }
   }
 };
