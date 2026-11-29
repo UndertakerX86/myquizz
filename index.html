@@ -133,14 +133,14 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
 <section id="home" class="scr">
  <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."></div>
 
- <!-- Mục 1: Bộ đề cộng đồng (Ai cũng vào làm được, nhưng chỉ Admin có mã PIN mới được tải lên/chỉnh sửa) -->
+ <!-- Mục 1: Bộ đề cộng đồng (mọi người xem; quản trị viên đăng nhập để chỉnh sửa) -->
  <div class="card pub-card">
   <div class="row" style="margin-bottom:6px">
    <div>
     <h2 style="margin:0">📚 Bộ đề cộng đồng <span class="deck-badge">Mọi người cùng chơi</span></h2>
     <p class="mut" style="margin:2px 0 0">Các bộ đề do quản trị viên tải lên — tự động đồng bộ tức thì cho mọi người chơi trên mọi thiết bị.</p>
    </div>
-   <button class="btn sm" id="bUploadPub" title="Chỉ quản trị viên có mã PIN mới được tải đề lên mục này">🔒 + Tải đề lên cộng đồng</button>
+   <button class="btn sm" id="bUploadPub" title="Chỉ tài khoản quản trị Supabase mới được tải đề lên mục này">🔒 + Tải đề lên cộng đồng</button>
   </div>
   <div id="pubDecks" style="margin-top:10px"></div>
  </div>
@@ -164,16 +164,16 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
  <button class="btn sec" id="bAdminHome">📊 Quản lý &amp; Theo dõi</button>
 </section>
 
-<!-- Giao diện Quản lý & Theo dõi người chơi (Khóa bằng mã PIN riêng tư) -->
+<!-- Giao diện Quản lý & Theo dõi người chơi (đăng nhập Supabase) -->
 <section id="admin" class="scr" hidden>
  <div class="card">
   <div class="row">
    <div>
     <h2 style="margin:0">📊 Bảng Quản Lý &amp; Theo Dõi Người Chơi</h2>
-    <p class="mut" style="margin:4px 0 0">PIN được đồng bộ qua kho dùng chung. Chỉ chia sẻ quyền truy cập với người tin cậy; HTML tĩnh không cung cấp xác thực an toàn phía máy chủ.</p>
+    <p class="mut" style="margin:4px 0 0">Quyền quản trị được xác thực bằng tài khoản Supabase; cơ sở dữ liệu chỉ cho UUID quản trị sửa bộ đề.</p>
    </div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">
-    <button class="btn sm sec" id="bChangePin">🔑 Đổi mã PIN</button>
+    <button class="btn sm sec" id="bChangePin">🔑 Đổi mật khẩu</button>
     <button class="btn sm sec" id="bSimPlayer">🤖 Mô phỏng người chơi</button>
     <button class="btn sm" id="bBackAdmin">← Trang chủ</button>
    </div>
@@ -187,7 +187,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
   <div class="row" style="margin-bottom:8px">
    <div>
     <h2 style="margin:0">📚 Quản lý Bộ đề cộng đồng (Không giới hạn câu)</h2>
-    <p class="mut" style="margin:2px 0 0">Tự động đồng bộ qua đám mây cho mọi máy, hoặc xuất file web đã nhúng cứng đề &amp; mã PIN để đẩy lên GitHub.</p>
+    <p class="mut" style="margin:2px 0 0">Bộ đề cộng đồng được lưu trong Supabase; có thể xuất HTML chứa bộ đề mẫu để lưu trữ hoặc chia sẻ ngoại tuyến.</p>
    </div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button class="btn sm" id="bAdminUploadPub">➕ Tải file lên cộng đồng</button>
@@ -309,6 +309,69 @@ const Store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 
+const SUPABASE_URL = 'https://gbbrcccyongqpqctjzzk.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_3nZS7-WSUyPjocNv6KRb3A_qmAVv0SO';
+const SUPABASE_ADMIN_UID = '9e7d3175-e383-4e86-9625-ddb9c35ae407';
+const Supa = {
+  SESSION_KEY: 'qz.supabase.session',
+  session: null,
+  loadSession(){ this.session=Store.get(this.SESSION_KEY,null); return this.session; },
+  async auth(path,body,method='POST'){
+    const res=await fetch(`${SUPABASE_URL}/auth/v1/${path}`,{method,headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.msg||data.message||data.error_description||data.error||`Supabase Auth HTTP ${res.status}`);
+    return data;
+  },
+  async signIn(email,password){
+    const s=await this.auth('token?grant_type=password',{email,password});
+    if(!s.user||s.user.id!==SUPABASE_ADMIN_UID){
+      this.session=null; Store.set(this.SESSION_KEY,null);
+      throw new Error('Tài khoản này không phải tài khoản quản trị đã cấu hình.');
+    }
+    this.session=s; Store.set(this.SESSION_KEY,s); return s;
+  },
+  async getSession(){
+    if(!this.session)this.loadSession();
+    if(!this.session)return null;
+    if(this.session.user?.id!==SUPABASE_ADMIN_UID){this.signOut();return null;}
+    if(this.session.expires_at && this.session.expires_at>Date.now()/1000+60)return this.session;
+    if(!this.session.refresh_token){this.signOut();return null;}
+    try{
+      const s=await this.auth('token?grant_type=refresh_token',{refresh_token:this.session.refresh_token});
+      if(!s.user||s.user.id!==SUPABASE_ADMIN_UID)throw new Error('Tài khoản quản trị không hợp lệ.');
+      this.session=s;Store.set(this.SESSION_KEY,s);return s;
+    }catch(e){this.signOut();return null;}
+  },
+  signOut(){this.session=null;Store.set(this.SESSION_KEY,null);},
+  async api(path,{method='GET',body,admin=false,prefer}={}){
+    const headers={'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'};
+    if(prefer)headers.Prefer=prefer;
+    if(admin){const s=await this.getSession();if(!s)throw new Error('Đăng nhập quản trị đã hết hạn. Hãy đăng nhập lại.');headers.Authorization=`Bearer ${s.access_token}`;}
+    const res=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok)throw new Error(data?.message||data?.hint||data?.details||`Supabase Database HTTP ${res.status}`);
+    return data;
+  },
+  async getDecks(){
+    const rows=await this.api('quiz_decks?select=id,name,questions,updated_at&order=updated_at.desc');
+    return (rows||[]).map(r=>({name:r.name,qs:Array.isArray(r.questions)?r.questions:[],docId:r.id,builtin:false,updatedAt:r.updated_at}));
+  },
+  async saveDeck(deck){
+    const id=deck.docId||('pub_'+encodeURIComponent(deck.name).replace(/%/g,'_').slice(0,60));
+    const row={id,name:deck.name,questions:deck.qs,updated_at:new Date().toISOString()};
+    await this.api('quiz_decks?on_conflict=id',{method:'POST',body:row,admin:true,prefer:'resolution=merge-duplicates,return=minimal'});
+    return {...deck,docId:id,builtin:false};
+  },
+  async deleteDeck(id){
+    await this.api(`quiz_decks?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',admin:true,prefer:'return=minimal'});
+  },
+  async changePassword(password){
+    const s=await this.getSession();if(!s)throw new Error('Đăng nhập quản trị đã hết hạn.');
+    const res=await fetch(`${SUPABASE_URL}/auth/v1/user`,{method:'PUT',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${s.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({password})});
+    const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.msg||data.message||`Supabase Auth HTTP ${res.status}`);return data;
+  }
+};
+
 /* ===== Kết nối Đồng Bộ Đám Mây REST Thời Gian Thực (Chạy độc lập 100% trên GitHub Pages) ===== */
 const Cloud = {
   KEY_ID: "qz.cloud.sync.id",
@@ -426,32 +489,7 @@ const Cloud = {
   async applyState(data){
     if(!data) return;
 
-    /* 0. Đồng bộ mã PIN quản trị (Khóa cố định trên mọi máy) */
-    if(data.admin_pin && typeof data.admin_pin === 'string'){
-      Store.set(Tracker.PIN_KEY, data.admin_pin);
-    }
-
-    /* 1. Đồng bộ Bộ đề cộng đồng (Tôn trọng cả các bộ đề mặc định đã bị Admin xóa) */
-    const deletedSet = new Set(Array.isArray(data.deleted_builtin) ? data.deleted_builtin : Store.get('qz.deleted.builtin', []));
-    Store.set('qz.deleted.builtin', [...deletedSet]);
-
-    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
-    const map = new Map();
-    builtin.forEach(d => map.set(d.name, d));
-    if(data.public_decks && typeof data.public_decks === 'object'){
-      Object.entries(data.public_decks).forEach(([docId, d]) => {
-        if(d && d.name && Array.isArray(d.qs)){
-          map.set(d.name, { ...d, docId, builtin: false });
-        }
-      });
-    }
-    const nextList = [...map.values()];
-    if(JSON.stringify(nextList) !== JSON.stringify(PubDecks.cache)){
-      PubDecks.cache = nextList;
-      await BigStore.set(PubDecks.KEY, nextList);
-      renderPubDecks();
-      if(!$('#admin').hidden) Tracker.renderAdmin();
-    }
+    // Community decks and administrator access are stored in Supabase now.
 
     /* 2. Đồng bộ Bảng xếp hạng thời gian thực */
     if(data.leaderboard && typeof data.leaderboard === 'object'){
@@ -608,7 +646,7 @@ $('#gbgm').onclick=()=>{
  if($('#bgm').checked)BGM.start();else BGM.stop();
 };
 
-/* ===== Mô-đun Theo dõi Người chơi & Bảo mật PIN cố định ===== */
+/* ===== Mô-đun Theo dõi Người chơi & đăng nhập Supabase ===== */
 const Tracker = {
   KEY_ACTIVE: 'qz.live.active',
   KEY_HIST: 'qz.live.history',
@@ -644,108 +682,35 @@ const Tracker = {
   },
 
   async openProtected(onSuccess){
-    const ov = $('#modalOv'), box = $('#modalBox');
-    let existingPin = this.getPin();
-    if(!existingPin){
-      ov.hidden = false;
-      box.innerHTML = `<h2 style="margin-top:0">⏳ Đang kiểm tra quyền quản trị...</h2><p class="mut">Vui lòng chờ giây lát...</p>`;
-      existingPin = await this.syncPinFromCloud();
-    }
-    ov.hidden = false;
-
-    if(!existingPin){
-      box.innerHTML = `
-        <h2 style="margin-top:0">🔐 Thiết lập mã PIN Quản trị viên</h2>
-        <p class="mut">Tạo mã PIN riêng (4–8 ký tự). Mã này sẽ được khóa cố định trên tất cả các thiết bị để chỉ mình bạn mới có quyền vào Quản lý và đăng đề cộng đồng.</p>
-        <input id="pinNew1" type="password" maxlength="12" placeholder="Nhập mã PIN mới (ví dụ: 1234)" style="margin-bottom:8px">
-        <input id="pinNew2" type="password" maxlength="12" placeholder="Nhập lại mã PIN để xác nhận">
-        <div id="pinErr" class="msg" hidden></div>
-        <div style="text-align:right;margin-top:14px">
-          <button class="btn sec" id="pinCancel">Hủy</button>
-          <button class="btn" id="pinSave">Lưu mã PIN &amp; Tiếp tục</button>
-        </div>`;
-      $('#pinNew1').focus();
-      $('#pinCancel').onclick = () => { ov.hidden = true; };
-      const saveFn = async () => {
-        const p1 = $('#pinNew1').value.trim(), p2 = $('#pinNew2').value.trim();
-        if(p1.length < 4){ $('#pinErr').textContent = 'Mã PIN cần ít nhất 4 ký tự.'; $('#pinErr').hidden = false; return; }
-        if(p1 !== p2){ $('#pinErr').textContent = 'Hai lần nhập mã PIN chưa khớp.'; $('#pinErr').hidden = false; return; }
-        $('#pinSave').disabled = true;
-        $('#pinSave').textContent = 'Đang khóa mã PIN...';
-        const saved = await this.savePinEverywhere(p1);
-        if(!saved){
-          $('#pinSave').disabled = false;
-          $('#pinSave').textContent = 'Lưu mã PIN & Tiếp tục';
-          $('#pinErr').textContent = 'Không kết nối được kho dữ liệu dùng chung nên chưa lưu PIN. Hãy kiểm tra mạng rồi thử lại.';
-          $('#pinErr').hidden = false;
-          return;
-        }
-        ov.hidden = true;
-        uiAlert('Đã lưu PIN', 'PIN đã được ghi vào kho dữ liệu. Hãy chia sẻ địa chỉ sau để mọi thiết bị vào đúng kho: ' + Cloud.shareUrl());
-        if(onSuccess) onSuccess(); else show('admin');
-      };
-      $('#pinSave').onclick = saveFn;
-      $('#pinNew2').onkeydown = e => { if(e.key === 'Enter') saveFn(); };
-    } else {
-      box.innerHTML = `
-        <h2 style="margin-top:0">🔒 Xác thực quyền Quản trị viên</h2>
-        <p class="mut">Khu vực này đã được khóa bằng mã PIN của quản trị viên. Vui lòng nhập đúng mã PIN để tiếp tục:</p>
-        <input id="pinCheck" type="password" maxlength="12" placeholder="Nhập mã PIN quản trị của bạn...">
-        <div id="pinErr" class="msg" hidden></div>
-        <div style="text-align:right;margin-top:14px">
-          <button class="btn sec" id="pinCancel">Hủy</button>
-          <button class="btn" id="pinSubmit">Mở khóa</button>
-        </div>`;
-      $('#pinCheck').focus();
-      $('#pinCancel').onclick = () => { ov.hidden = true; };
-      const checkFn = () => {
-        const val = $('#pinCheck').value.trim();
-        if(val === existingPin){
-          ov.hidden = true;
-          if(onSuccess) onSuccess(); else show('admin');
-        } else {
-          $('#pinErr').textContent = '❌ Sai mã PIN! Bạn không có quyền truy cập chức năng này.';
-          $('#pinErr').hidden = false;
-          $('#pinCheck').select();
-        }
-      };
-      $('#pinSubmit').onclick = checkFn;
-      $('#pinCheck').onkeydown = e => { if(e.key === 'Enter') checkFn(); };
-    }
+    const ov=$('#modalOv'),box=$('#modalBox');
+    const session=await Supa.getSession();
+    if(session){ov.hidden=true;if(onSuccess)onSuccess();else show('admin');return;}
+    ov.hidden=false;
+    box.innerHTML=`<h2 style="margin-top:0">🔐 Đăng nhập quản trị</h2><p class="mut">Đăng nhập bằng tài khoản quản trị Supabase đã tạo.</p><input id="adminEmail" type="email" autocomplete="username" placeholder="Email quản trị" style="margin-bottom:8px"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Mật khẩu" style="margin-bottom:8px"><div id="pinErr" class="msg" hidden></div><div style="text-align:right;margin-top:14px"><button class="btn sec" id="pinCancel">Hủy</button><button class="btn" id="pinSubmit">Đăng nhập</button></div>`;
+    $('#adminEmail').focus();
+    $('#pinCancel').onclick=()=>{ov.hidden=true;};
+    const login=async()=>{
+      const email=$('#adminEmail').value.trim(),password=$('#adminPassword').value;
+      if(!email||!password){$('#pinErr').textContent='Nhập email và mật khẩu quản trị.';$('#pinErr').hidden=false;return;}
+      const b=$('#pinSubmit');b.disabled=true;b.textContent='Đang xác thực…';
+      try{await Supa.signIn(email,password);ov.hidden=true;if(onSuccess)onSuccess();else show('admin');}
+      catch(e){$('#pinErr').textContent=e.message;$('#pinErr').hidden=false;b.disabled=false;b.textContent='Đăng nhập';}
+    };
+    $('#pinSubmit').onclick=login;
+    $('#adminPassword').onkeydown=e=>{if(e.key==='Enter')login();};
   },
 
   changePin(){
-    const ov = $('#modalOv'), box = $('#modalBox');
-    ov.hidden = false;
-    box.innerHTML = `
-      <h2 style="margin-top:0">🔑 Đổi mã PIN Quản trị viên</h2>
-      <input id="oldPin" type="password" maxlength="12" placeholder="Mã PIN hiện tại" style="margin-bottom:8px">
-      <input id="newPin1" type="password" maxlength="12" placeholder="Mã PIN mới (từ 4 ký tự)" style="margin-bottom:8px">
-      <input id="newPin2" type="password" maxlength="12" placeholder="Nhập lại mã PIN mới">
-      <div id="pinErr" class="msg" hidden></div>
-      <div style="text-align:right;margin-top:14px">
-        <button class="btn sec" id="pinCancel">Hủy</button>
-        <button class="btn" id="pinSave">Cập nhật PIN</button>
-      </div>`;
-    $('#oldPin').focus();
-    $('#pinCancel').onclick = () => { ov.hidden = true; };
-    $('#pinSave').onclick = async () => {
-      const oldP = $('#oldPin').value.trim(), p1 = $('#newPin1').value.trim(), p2 = $('#newPin2').value.trim();
-      if(oldP !== this.getPin()){ $('#pinErr').textContent = 'Mã PIN hiện tại không đúng.'; $('#pinErr').hidden = false; return; }
-      if(p1.length < 4){ $('#pinErr').textContent = 'Mã PIN mới cần ít nhất 4 ký tự.'; $('#pinErr').hidden = false; return; }
-      if(p1 !== p2){ $('#pinErr').textContent = 'Hai lần nhập mã PIN mới chưa khớp.'; $('#pinErr').hidden = false; return; }
-      $('#pinSave').disabled = true;
-      $('#pinSave').textContent = 'Đang lưu...';
-      const saved = await this.savePinEverywhere(p1);
-      if(!saved){
-        $('#pinSave').disabled = false;
-        $('#pinSave').textContent = 'Cập nhật PIN';
-        $('#pinErr').textContent = 'Không ghi được PIN lên kho dùng chung. Hãy thử lại khi dịch vụ hoạt động.';
-        $('#pinErr').hidden = false;
-        return;
-      }
-      ov.hidden = true;
-      uiAlert('Đã lưu PIN', 'PIN được ghi vào kho dữ liệu đang dùng. Mọi thiết bị cần mở web qua cùng địa chỉ đồng bộ.');
+    const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
+    box.innerHTML=`<h2 style="margin-top:0">🔑 Đổi mật khẩu quản trị</h2><input id="newAdminPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" style="margin-bottom:8px"><input id="newAdminPassword2" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới"><div id="pinErr" class="msg" hidden></div><div style="text-align:right;margin-top:14px"><button class="btn sec" id="pinCancel">Hủy</button><button class="btn" id="pinSave">Cập nhật mật khẩu</button></div>`;
+    $('#newAdminPassword').focus();$('#pinCancel').onclick=()=>{ov.hidden=true;};
+    $('#pinSave').onclick=async()=>{
+      const p1=$('#newAdminPassword').value,p2=$('#newAdminPassword2').value;
+      if(p1.length<8){$('#pinErr').textContent='Mật khẩu cần ít nhất 8 ký tự.';$('#pinErr').hidden=false;return;}
+      if(p1!==p2){$('#pinErr').textContent='Hai mật khẩu chưa khớp.';$('#pinErr').hidden=false;return;}
+      const b=$('#pinSave');b.disabled=true;b.textContent='Đang cập nhật…';
+      try{await Supa.changePassword(p1);ov.hidden=true;uiAlert('Đã đổi mật khẩu','Mật khẩu tài khoản quản trị Supabase đã được cập nhật.');}
+      catch(e){$('#pinErr').textContent=e.message;$('#pinErr').hidden=false;b.disabled=false;b.textContent='Cập nhật mật khẩu';}
     };
   },
 
@@ -1219,71 +1184,39 @@ const BUILTIN_PUB_DECKS = [
 ];
 
 const PubDecks = {
-  KEY: 'qz.pub.decks',
-  cache: null,
+  KEY: 'qz.pub.decks', cache: null,
   async init(){
-    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
-    const saved = await BigStore.get(this.KEY, null);
-    if(saved !== null){
-      this.cache = saved.filter(d => !(d.builtin && deletedSet.has(d.name)));
-    } else {
-      this.cache = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
-    }
+    const deletedSet=new Set(Store.get('qz.deleted.builtin',[]));
+    const builtin=JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d=>!deletedSet.has(d.name));
+    let local=await BigStore.get(this.KEY,[]);
+    let remote=[];
+    try{remote=await Supa.getDecks();}catch(e){console.warn('Không tải được bộ đề Supabase:',e.message);}
+    const map=new Map();
+    builtin.forEach(d=>map.set(d.name,d));
+    (local||[]).filter(d=>!d.builtin).forEach(d=>map.set(d.name,d));
+    remote.forEach(d=>map.set(d.name,d));
+    this.cache=[...map.values()];
+    await BigStore.set(this.KEY,this.cache);
     return this.cache;
   },
-  all(){
-    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
-    if(this.cache !== null) return this.cache;
-    return JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
-  },
+  all(){return this.cache||JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));},
   async upsert(d){
-    const docId = 'pub_' + encodeURIComponent(d.name).replace(/%/g,'_').slice(0,60);
-    const cleanDeck = { ...JSON.parse(JSON.stringify(d)), docId, builtin: false, updatedAt: Date.now() };
-    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
-    deletedSet.delete(d.name);
-    Store.set('qz.deleted.builtin', [...deletedSet]);
-
-    const list = this.all().filter(x => x.name !== d.name);
-    list.unshift(cleanDeck);
-    this.cache = list;
-    await BigStore.set(this.KEY, list);
-
-    return await Cloud.mutate(cur => {
-      cur.deleted_builtin = cur.deleted_builtin.filter(n => n !== d.name);
-      cur.public_decks[docId] = cleanDeck;
-      // Migrate a PIN that was previously stored only in this administrator's browser.
-      if(!cur.admin_pin && Tracker.getPin()) cur.admin_pin = Tracker.getPin();
-    });
+    const saved=await Supa.saveDeck(d);
+    const list=this.all().filter(x=>x.name!==saved.name);list.unshift(saved);this.cache=list;
+    await BigStore.set(this.KEY,list);return true;
   },
   async del(i){
-    const list = this.all();
-    const target = list[i];
-    if(!target) return;
-    list.splice(i, 1);
-    this.cache = list;
-    await BigStore.set(this.KEY, list);
-
-    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
-    deletedSet.add(target.name);
-    Store.set('qz.deleted.builtin', [...deletedSet]);
-
-    const docId = target.docId || ('pub_' + encodeURIComponent(target.name).replace(/%/g,'_').slice(0,60));
-    await Cloud.mutate(cur => {
-      if(!cur.deleted_builtin.includes(target.name)) cur.deleted_builtin.push(target.name);
-      delete cur.public_decks[docId];
-      Object.keys(cur.public_decks).forEach(k => {
-        if(cur.public_decks[k] && cur.public_decks[k].name === target.name) delete cur.public_decks[k];
-      });
-    });
+    const target=this.all()[i];if(!target)return;
+    if(target.docId&&!target.builtin)await Supa.deleteDeck(target.docId);
+    const list=this.all().filter((_,idx)=>idx!==i);this.cache=list;await BigStore.set(this.KEY,list);
+    if(target.builtin){const gone=new Set(Store.get('qz.deleted.builtin',[]));gone.add(target.name);Store.set('qz.deleted.builtin',[...gone]);}
   }
 };
 
 function exportPublishedHtml(){
   const list = PubDecks.all().map(d => ({ name: d.name, builtin: true, qs: d.qs }));
-  const currentPin = Tracker.getPin();
   let src = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   src = src.replace(/const BUILTIN_PUB_DECKS = \[[\s\S]*?\];/, `const BUILTIN_PUB_DECKS = ${JSON.stringify(list, null, 2)};`);
-  src = src.replace(/const EMBEDDED_ADMIN_PIN = ".*?";/, `const EMBEDDED_ADMIN_PIN = ${JSON.stringify(currentPin)};`);
   const blob = new Blob([src], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1293,7 +1226,7 @@ function exportPublishedHtml(){
 }
 $('#bExportHtml').onclick = () => {
   exportPublishedHtml();
-  uiAlert('Đã xuất file index.html', 'Tệp index.html mới đã đóng gói sẵn danh sách bộ đề cộng đồng hiện tại cùng mã PIN cố định của bạn. Bạn chỉ cần tải đè file này lên GitHub Pages là mọi người dùng từ xa đều thấy ngay.');
+  uiAlert('Đã xuất file index.html', 'Tệp HTML đã đóng gói bộ đề mẫu. Bộ đề cộng đồng được đọc trực tiếp từ Supabase; quyền quản trị cần đăng nhập.');
 };
 
 const Decks={
@@ -1517,13 +1450,9 @@ $('#bPublishDeck').onclick=()=>{
   const synced = await PubDecks.upsert(deck);
   renderPubDecks();
   if(synced){
-   $('#rmsg').innerHTML=`<div class="msg info">✅ Đã lưu bộ đề <b>“${esc(deck.name)}”</b> (${deck.qs.length} câu) vào kho dùng chung. Các thiết bị khác phải mở web bằng cùng địa chỉ đồng bộ. <button class="btn sm sec" id="bCopySyncLink">Sao chép địa chỉ đồng bộ</button><div class="mut" style="overflow-wrap:anywhere;margin-top:6px">${esc(Cloud.shareUrl())}</div></div>`;
-   $('#bCopySyncLink').onclick=async()=>{
-    try{await navigator.clipboard.writeText(Cloud.shareUrl());$('#bCopySyncLink').textContent='Đã sao chép';}
-    catch(e){prompt('Sao chép địa chỉ này và gửi cho người chơi:',Cloud.shareUrl());}
-   };
+   $('#rmsg').innerHTML=`<div class="msg info">✅ Đã lưu bộ đề <b>“${esc(deck.name)}”</b> (${deck.qs.length} câu) lên Supabase. Mọi người mở web đều sẽ thấy bộ đề này.</div>`;
   } else {
-   $('#rmsg').innerHTML=`<div class="msg">⚠️ Đã lưu “${esc(deck.name)}” trên máy này nhưng trình duyệt đang chặn kết nối đám mây. Hãy vào <b>Quản lý → Xuất file web</b> để xuất file cập nhật lên GitHub.</div>`;
+   $('#rmsg').innerHTML=`<div class="msg">⚠️ Không lưu được bộ đề lên Supabase. Hãy kiểm tra đăng nhập quản trị, policy RLS và cấu hình bảng quiz_decks.</div>`;
   }
  });
 };
@@ -1794,13 +1723,8 @@ function finish(){
   renderPubDecks();
   Tracker.updateBadge();
   await Cloud.init();
-  if(Cloud.ready){
-   const remote=await Cloud.getState();
-   const localPin=Tracker.getPin();
-   if(localPin && (!remote || !remote.admin_pin)){
-    await Cloud.mutate(cur=>{if(!cur.admin_pin)cur.admin_pin=localPin});
-   }
-  }
+  await PubDecks.init();
+  renderPubDecks();
   if(new URLSearchParams(location.search).get('admin') === '1'){
    Tracker.openProtected();
   }
