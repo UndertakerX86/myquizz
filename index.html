@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:6px;bor
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="wrap">
-<h1>🎯 Quiz Đề Cương</h1>
+<h1>🎯 Quiz Đề Cương <small style="font-size:.85rem;color:var(--pri);font-weight:600">v2.0</small></h1>
 
 <section id="home" class="scr">
  <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Tên hoặc biệt danh"></div>
@@ -169,7 +169,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:6px;bor
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script>
 "use strict";
-/* ===== Tiện ích & Âm thanh + Nhạc nền Lofi ===== */
+const RED_MARK = "\x01";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -184,10 +184,10 @@ function beep(seq){if(!$('#snd').checked)return;try{AC=AC||new AudioContext();if
 const BGM={
  timer:null,step:0,
  chords:[
-  [261.63,329.63,392.00,493.88], /* Cmaj7 */
-  [220.00,261.63,329.63,392.00], /* Am7 */
-  [174.61,220.00,261.63,329.63], /* Fmaj7 */
-  [196.00,246.94,293.66,349.23]  /* G7 */
+  [261.63,329.63,392.00,493.88],
+  [220.00,261.63,329.63,392.00],
+  [174.61,220.00,261.63,329.63],
+  [196.00,246.94,293.66,349.23]
  ],
  start(){
   this.stop();
@@ -231,12 +231,12 @@ $('#gbgm').onclick=()=>{
  if($('#bgm').checked)BGM.start();else BGM.stop();
 };
 
-/* ===== Mô-đun 1: Tải & đọc tệp (Tối ưu bắt màu đỏ cho cả PDF và DOCX) ===== */
+/* ===== Mô-đun 1: Tải & đọc tệp (Bắt màu đỏ chuẩn cho cả PDF & DOCX) ===== */
 const WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 function isRedCssColor(c){
  if(!c)return false;
  c=c.trim().toLowerCase();
- if(c==='red'||c==='darkred'||c==='crimson'||c==='firebrick'||c==='maroon'||c==='indianred'||c==='tomato'||c==='orangered')return true;
+ if(['red','darkred','crimson','firebrick','maroon','indianred','tomato','orangered'].includes(c))return true;
  let r=0,g=0,b=0;
  if(c.startsWith('#')){
   let h=c.slice(1);
@@ -246,7 +246,7 @@ function isRedCssColor(c){
   const m=c.match(/[\d.]+/g);
   if(m&&m.length>=3){r=+m[0];g=+m[1];b=+m[2];}
  }
- return r>125 && (r-g)>55 && (r-b)>55;
+ return r>120 && (r-g)>50 && (r-b)>50;
 }
 
 const Loader={
@@ -265,7 +265,7 @@ const Loader={
    const walk=(node,redParent)=>{
     if(node.nodeType===3){
      const txt=node.nodeValue;
-     if(txt.trim())lines.push((redParent?'':'')+txt);
+     if(txt.trim())lines.push((redParent?RED_MARK:'')+txt);
      else lines.push(txt);
      return;
     }
@@ -275,19 +275,15 @@ const Loader={
     const attrColor=node.getAttribute('color');
     const isRed=redParent||node.classList.contains('red-ans')||isRedCssColor(styleColor)||isRedCssColor(attrColor);
     const isBlock=/^(P|DIV|LI|TR|H[1-6]|BR)$/.test(tag);
-    if(tag==='BR'){lines.push('
-');return;}
+    if(tag==='BR'){lines.push('\n');return;}
     for(const ch of node.childNodes)walk(ch,isRed);
-    if(isBlock)lines.push('
-');
+    if(isBlock)lines.push('\n');
    };
    walk(div,false);
-   const rawText=lines.join('').split('
-').map(ln=>{
-    if(ln.includes(''))return ''+ln.replace(//g,'');
+   const rawText=lines.join('').split('\n').map(ln=>{
+    if(ln.includes(RED_MARK))return RED_MARK+ln.split(RED_MARK).join('');
     return ln;
-   }).join('
-');
+   }).join('\n');
    return{text:rawText,empty:[]};
   }
   if(ext==='pdf'){
@@ -298,11 +294,9 @@ const Loader={
     const page=await pdf.getPage(p),c=await page.getTextContent(),rows=new Map();
     await Loader.colors(page,c.items);
     c.items.forEach(it=>{const y=Math.round(it.transform[5]/3.5);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(it)});
-    const t=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,r])=>Loader.line(r)).join('
-');
+    const t=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,r])=>Loader.line(r)).join('\n');
     if(t.replace(/\s/g,'').length<15)empty.push(p);
-    text+=t+'
-';prog(p/pdf.numPages)}
+    text+=t+'\n';prog(p/pdf.numPages)}
    return{text,empty}}
   throw Error('type')
  },
@@ -311,8 +305,8 @@ const Loader={
   for(const it of r){
    if(!it.str)continue;
    if(end!==null&&!s.endsWith(' ')&&!it.str.startsWith(' ')&&it.transform[4]-end>Math.max(1,(it.height||10)*.18))s+=' ';
-   const isRedItem=it.ink>4 && (it.rd/it.ink)>=0.22;
-   s+=(isRedItem?'':'')+it.str;
+   const isRedItem=it.ink>4 && (it.rd/it.ink)>=0.20;
+   s+=(isRedItem?RED_MARK:'')+it.str;
    end=it.transform[4]+it.width;
   }
   return s;
@@ -337,7 +331,7 @@ const Loader={
      const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2];
      if(r>230&&g>230&&b>230)continue;
      ink++;
-     if(r>115 && (r-g)>48 && (r-b)>48 && r>g*1.45 && r>b*1.45)rd++;
+     if(r>115 && (r-g)>45 && (r-b)>45 && r>g*1.4 && r>b*1.4)rd++;
     }
     it.ink=ink;it.rd=rd;
    }
@@ -349,17 +343,16 @@ const Loader={
 const Parser={
  parse(text){
   text=text.normalize('NFC')
-   .replace(/(^|\s)\s*([A-F][.)])/g,'$1*$2')
-   .replace(/(^|\s)([A-F][.)])\s*/g,'$1*$2 ')
-   .replace(//g,'').replace(/[ 	 ]+/g,' ');
+   .replace(/(^|\s)\x01\s*([A-F][.)])/g,'$1*$2')
+   .replace(/(^|\s)([A-F][.)])\s*\x01/g,'$1*$2 ')
+   .replace(/\r/g,'').replace(/[ \t\u00a0]+/g,' ');
 
   let mode='tn',last=0,out='',h,essay=false;
-  const hr=/^[ 	]*(?:(?:phần|part)[ 	]*)?[ivx\d]{0,4}[ 	]*[.:)\-–]?[ 	]*(?:câu hỏi[ 	]*)?(trắc nghiệm|tự luận).*$/gimu;
+  const hr=/^[ \t]*(?:(?:phần|part)[ \t]*)?[ivx\d]{0,4}[ \t]*[.:)\-–]?[ \t]*(?:câu hỏi[ \t]*)?(trắc nghiệm|tự luận)\b.*$/gimu;
   while((h=hr.exec(text))){if(mode==='tn')out+=text.slice(last,h.index);last=h.index+h[0].length;mode=/^tự/i.test(h[1])?'tl':'tn';if(mode==='tl')essay=true}
   if(mode==='tn')out+=text.slice(last);text=out;
 
-  const re=/(?:^|
-)\s*(?:Câu|Question|Q)\s*\d+\s*[.:)\-]?\s*/giu,idx=[];let m;
+  const re=/(?:^|\n)\s*(?:Câu|Question|Q)\s*\d+\s*[.:)\-]?\s*/giu,idx=[];let m;
   while((m=re.exec(text)))idx.push({s:m.index,e:re.lastIndex});
   const all=idx.map((x,k)=>this.block(text.slice(x.e,k+1<idx.length?idx[k+1].s:text.length)));
   const qs=all.filter(q=>q.opts.length>1);
@@ -370,16 +363,16 @@ const Parser={
   const am=b.match(/(?:đáp án(?: đúng)?|answer)\s*[:：\-]?\s*\(?\s*([A-F])(?![\p{L}\d])/iu);
   if(am){ans=L.indexOf(am[1].toUpperCase());b=b.replace(am[0],' ')}
   const em=b.match(/(?:giải thích|lời giải|hướng dẫn giải|ghi chú)\s*[:：]\s*([\s\S]*)$/iu);
-  if(em){exp=em[1].replace(//g,'').replace(/\s+/g,' ').trim();b=b.slice(0,em.index)}
+  if(em){exp=em[1].split(RED_MARK).join('').replace(/\s+/g,' ').trim();b=b.slice(0,em.index)}
   const rx=/(?:^|\s)(\*?)([A-F])[.)]\s+/g,hits=[];let m;
   while((m=rx.exec(b))){if(m[2]===L[hits.length])hits.push({p:m.index,e:rx.lastIndex,star:!!m[1]})}
   let stem=b,opts=[],st=0;
   if(hits.length){
-   stem=b.slice(0,hits[0].p).replace(//g,'');
+   stem=b.slice(0,hits[0].p).split(RED_MARK).join('');
    hits.forEach((h,k)=>{
     let t=b.slice(h.e,k+1<hits.length?hits[k+1].p:b.length);
-    const hasRedInside=t.includes('');
-    t=t.replace(//g,'');
+    const hasRedInside=t.includes(RED_MARK);
+    t=t.split(RED_MARK).join('');
     if(/[✓✔]|\(đúng\)/i.test(t)){ans=k;t=t.replace(/[✓✔]|\(đúng\)/gi,'')}
     if(h.star||hasRedInside){ans=k;st++}
     opts.push(t.replace(/\s+/g,' ').trim());
@@ -533,7 +526,7 @@ $('#file').onchange=async e=>{
  try{
   const{text,empty}=await Loader.read(f,p=>$('#pbar').style.width=(5+p*85)+'%');
   $('#pbar').style.width='95%';$('#ptxt').textContent='Đang nhận diện câu hỏi & đáp án màu đỏ…';
-  const red=text.includes(''),{qs,dropped,essay}=Parser.parse(text);deck={name:f.name.replace(/\.[^.]+$/,''),qs};
+  const red=text.includes(RED_MARK),{qs,dropped,essay}=Parser.parse(text);deck={name:f.name.replace(/\.[^.]+$/,''),qs};
   let msg='';
   if(empty.length)msg+=`<div class="msg">Trang ${empty.slice(0,12).join(', ')}${empty.length>12?'…':''} gần như không có chữ (có thể là bản scan). Hãy dùng nút “Thêm câu” để nhập lại nội dung các trang đó.</div>`;
   if(red&&qs.some(q=>q.ans>=0))msg+=`<div class="msg info">🔴 Đã tự động nhận diện đáp án tô màu đỏ: <b>${qs.filter(q=>q.ans>=0).length}/${qs.length}</b> câu. Hãy kiểm tra nhanh các câu có viền đỏ nếu còn sót.</div>`;
