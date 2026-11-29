@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Đề Cương v4.1</title>
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--tx:#1d1b36;--mut:#6a6788;--pri:#6c4cf5;--pri2:#ff6ba6;--ok:#0f9d63;--bad:#e5484d;--warn:#f59e0b;--bd:#dcd6f5;--inp:#faf9ff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15132b;--card:#221f42;--tx:#f1efff;--mut:#a9a5d0;--pri:#9a82ff;--ok:#2fd196;--bad:#ff6b70;--warn:#fbbf24;--bd:#3a356e;--inp:#1a1836;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15132b;--card:#221f42;--tx:#f1efff;--mut:#a9a5d0;--pri:#9a82ff;--ok:#2fd196;--bad:#ff6b70;--bd:#3a356e;--inp:#1a1836;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 15% 0,color-mix(in srgb,var(--pri) 25%,transparent),transparent 45%),radial-gradient(circle at 90% 20%,color-mix(in srgb,var(--pri2) 22%,transparent),transparent 40%)}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+h1{margin:0;font-size:1.65rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2{margin:0 0 8px;font-size:1.18rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 6px 20px #0001}
+.mut{color:var(--mut);font-size:.92rem}
+input,textarea,select{width:100%;padding:11px 12px;border:2px solid var(--bd);border-radius:12px;background:var(--inp);color:var(--tx);font:inherit}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
+input[type=radio]:focus,input[type=radio]:focus-visible,input[type=checkbox]:focus,input[type=checkbox]:focus-visible{outline:none}
+.qo:has(input[type=radio]:checked) input:not([type=radio]){border-color:var(--ok)}
+textarea{resize:vertical;min-height:54px}
+.btn{border:0;border-radius:14px;padding:11px 17px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2));cursor:pointer;margin:4px 6px 4px 0;display:inline-flex;align-items:center;gap:6px}
+.btn.sec{background:var(--inp);color:var(--tx);border:2px solid var(--bd)}
+.btn.sm{padding:6px 12px;font-size:.88rem;border-radius:11px}
+.btn.danger{background:color-mix(in srgb,var(--bad) 15%,var(--inp));color:var(--bad);border:1px solid var(--bad)}
+.btn:active{transform:scale(.97)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.row-grid{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row-grid>*{flex:1 1 140px}
+.bar{height:10px;background:var(--bd);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pri),var(--pri2));transition:width .3s}
+.msg{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 15%,var(--card));border:1px solid var(--bad);margin-top:10px}
+.msg.info{background:color-mix(in srgb,var(--pri) 12%,var(--card));border-color:var(--pri)}
+.q.warn{border-color:var(--bad)}.tag{font-size:.8rem;padding:2px 8px;border-radius:9px;background:var(--bad);color:#fff;margin-left:6px}
+.qo{display:flex;gap:6px;align-items:center;margin:5px 0}.qo input[type=radio]{width:auto;flex:none}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left}
+.ov{position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px}.ov[hidden],[hidden]{display:none!important}
+.gbox{background:var(--card);border-radius:24px;padding:26px;text-align:center;max-width:420px;width:100%;border:3px solid var(--rc,var(--bd));box-shadow:0 16px 40px #0004}
+.gift{font-size:5rem;display:inline-block;animation:shake .5s infinite}
+.pop{animation:pop .6s both}.shake{animation:shake .4s}
+.spark{font-size:2rem;letter-spacing:8px;animation:tw 1s infinite alternate}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes tw{to{opacity:.35}}
+
+/* ===== Kho Bộ Đề Cộng Đồng ===== */
+.pub-card{border:2px solid color-mix(in srgb,var(--pri) 45%,var(--bd));background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 6%,var(--card)),var(--card))}
+.deck-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:var(--inp);border:1px solid var(--bd);margin-bottom:8px;flex-wrap:wrap}
+.deck-item:last-child{margin-bottom:0}
+.deck-badge{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--pri) 15%,transparent);color:var(--pri);margin-left:6px}
+
+/* ===== Khu vực Quản lý & Theo dõi Người Chơi ===== */
+.live-badge{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--ok) 16%,var(--inp));color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);padding:4px 10px;border-radius:99px;font-size:.82rem;font-weight:700}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:ping 1.5s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 70%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.stat-box{background:var(--inp);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+.stat-box .v{font-size:1.55rem;font-weight:800;color:var(--pri);line-height:1.2}
+.stat-box .l{font-size:.82rem;color:var(--mut);margin-top:2px}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.live-card{background:var(--inp);border:2px solid color-mix(in srgb,var(--ok) 45%,var(--bd));border-radius:14px;padding:12px;position:relative}
+.live-card .pbar{height:7px;background:var(--bd);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.live-card .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--pri));transition:width .3s}
+.st-pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.st-done{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.st-drop{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.st-live{background:color-mix(in srgb,var(--pri) 18%,transparent);color:var(--pri)}
+.tbl-wrap{overflow-x:auto}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.filter-bar input{max-width:240px;padding:7px 11px;font-size:.9rem}
+.filter-bar select{max-width:190px;padding:7px 11px;font-size:.9rem}
+
+/* ===== Rà soát toàn bộ câu hỏi (Cuộn dọc + Thanh nhảy nhanh phía trên) ===== */
+#rnav{position:sticky;top:8px;z-index:5;backdrop-filter:blur(10px);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 8px 24px #0002}
+#rlist{display:flex;flex-direction:column;gap:4px}
+#rlist .q{display:block!important;scroll-margin-top:125px;transition:border-color .2s,box-shadow .2s}
+#rlist .q.cur{border-color:var(--pri);box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 25%,transparent)}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 4px;position:relative}
+.cn{flex:none;min-width:36px;height:36px;border-radius:10px;border:2px solid var(--bd);background:var(--inp);color:var(--tx);font:inherit;font-weight:700;cursor:pointer;transition:transform .15s}
+.cn:hover{transform:translateY(-2px)}
+.cn.on{background:var(--pri);border-color:var(--pri);color:#fff}.cn.w{border-color:var(--bad)}
+.rfoot{position:sticky;bottom:10px;z-index:5;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:16px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;box-shadow:0 8px 24px #0002}
+
+/* ===== Màn hình chơi toàn khung, kiểu Blooket ===== */
+#game{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;color:#fff;background:linear-gradient(160deg,#3a0b55,#5b1046 55%,#1f0a24);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.gtop{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#0004;flex-wrap:wrap}.gtop .sp{flex:1}
+.chip{background:#ffffff1f;border-radius:10px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.chip.retry{background:linear-gradient(135deg,#ff6b6b,#ffa23d);color:#fff;box-shadow:0 2px 10px #ff6b6b55}
+.gx{border:0;background:#ffffff1f;color:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+.gx:hover{background:#ffffff33}
+.tbar{height:8px;background:#0006}.tbar i{display:block;height:100%;width:100%;background:#35d49a;transition:width .2s linear,background .3s}
+.stage{flex:1;display:flex;flex-direction:column;min-height:0}
+.qzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:clamp(34px,9vh,90px) 14px 10px;overflow:auto;gap:12px}
+.qbox{position:relative;width:min(1000px,100%);background:#1a0615cc;border:1px solid #ffffff22;border-radius:16px;padding:34px 20px 22px;text-align:center;font-size:clamp(1.1rem,3.2vw,1.9rem);font-weight:600;line-height:1.35;animation:qin .55s cubic-bezier(.2,.9,.3,1.15) backwards}
+.qpill{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);background:#0b0309;color:#ffc933;padding:6px 18px;border-radius:99px;font-size:1rem;font-weight:700;border:1px solid #ffffff22;white-space:nowrap}
+.fb{width:min(1000px,100%);border-radius:14px;padding:12px 16px;text-align:center;background:#ffffff22;animation:fbin .4s backwards}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:12px;padding:12px;height:44vh;height:44dvh;min-height:190px;max-height:480px}
+.tile{position:relative;border:0;border-radius:14px;color:#fff;font:inherit;font-size:clamp(.95rem,2.6vw,1.8rem);font-weight:600;padding:14px 40px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;box-shadow:inset 0 3px 0 #ffffff55,0 6px 0 #0004;transition:transform .2s,opacity .35s,filter .35s;animation:rise .55s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--d,0)*70ms + 120ms)}
+.tile:nth-child(6n+1){background:linear-gradient(#bcb800,#5e5a00)}.tile:nth-child(6n+2){background:linear-gradient(#b56cff,#6a1fc0)}.tile:nth-child(6n+3){background:linear-gradient(#ff6b6b,#b5202b)}.tile:nth-child(6n+4){background:linear-gradient(#4aa8ff,#1b55b8)}.tile:nth-child(6n+5){background:linear-gradient(#3dd68c,#0c7a48)}.tile:nth-child(6n){background:linear-gradient(#ffa23d,#b85a06)}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile:hover:not(:disabled){transform:translateY(-3px)}
+.tile .n{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:8px;background:#0003;display:grid;place-items:center;font-size:1rem}
+.tile:disabled{cursor:default}.tile.dim{opacity:.3;filter:saturate(.4)}
+.tile::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .35s}
+.tile>span{position:relative;z-index:1}.tile .n{z-index:1}.tile:active:not(:disabled){transform:scale(.97)}
+.tile.ok{animation:pulse .7s;box-shadow:0 0 0 4px #fff,0 0 30px #35d49a}.tile.ok::before{background:linear-gradient(#3ee08a,#0a8a45);opacity:1}
+.tile.bad{animation:tshake .45s;box-shadow:0 0 0 4px #fff}.tile.bad::before{background:linear-gradient(#ff5c5c,#b01622);opacity:1}
+.tile:focus{outline:none}.tile:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gbot{display:flex;align-items:center;gap:10px;padding:6px 12px 12px;flex-wrap:wrap}
+.who{flex:1 1 90px;font-weight:700}.buffs{flex:1 1 auto;display:flex;gap:6px;justify-content:center}.gact{flex:1 1 auto;text-align:right}
+.stage.out .qbox,.stage.out .fb{animation:qout .3s ease-in forwards}
+.stage.out .tile{animation:tout .3s ease-in forwards;animation-delay:0s}
+@keyframes qin{from{opacity:0;transform:translateY(-40px) scale(.92)}}
+@keyframes rise{from{opacity:0;transform:translateY(60px) scale(.9)}}
+@keyframes qout{to{opacity:0;transform:translateY(-30px) scale(.95)}}
+@keyframes tout{to{opacity:0;transform:translateY(40px) scale(.95)}}
+@keyframes fbin{from{opacity:0;transform:translateY(14px)}}
+@keyframes pulse{40%{transform:scale(1.05)}}
+@keyframes tshake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap">
+<div class="topbar">
+ <h1>🎯 Quiz Đề Cương <small style="font-size:.82rem;color:var(--pri);font-weight:700">v4.1</small></h1>
+ <div>
+  <button class="btn sec sm" id="bAdminTop">📊 Quản lý <span id="liveCountBadge" class="live-badge" style="padding:1px 7px;font-size:.75rem">0 đang chơi</span></button>
+ </div>
+</div>
+
+<section id="home" class="scr">
+ <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."></div>
+
+ <!-- Mục 1: Bộ đề cộng đồng (Ai cũng vào làm được, nhưng chỉ Admin có mã PIN mới được tải lên/chỉnh sửa) -->
+ <div class="card pub-card">
+  <div class="row" style="margin-bottom:6px">
+   <div>
+    <h2 style="margin:0">📚 Bộ đề cộng đồng <span class="deck-badge">Mọi người cùng chơi</span></h2>
+    <p class="mut" style="margin:2px 0 0">Các bộ đề do quản trị viên tải lên — tự động đồng bộ tức thì cho mọi người chơi trên mọi thiết bị.</p>
+   </div>
+   <button class="btn sm" id="bUploadPub" title="Chỉ quản trị viên có mã PIN mới được tải đề lên mục này">🔒 + Tải đề lên cộng đồng</button>
+  </div>
+  <div id="pubDecks" style="margin-top:10px"></div>
+ </div>
+
+ <!-- Mục 2: Tải đề cương cá nhân (Giữ nguyên cho mọi người tự tải file riêng của mình) -->
+ <div class="card">
+  <h2>📄 Tải đề cương cá nhân</h2>
+  <p class="mut">Tự tải file đề cương của riêng bạn (PDF có lớp chữ, DOCX, TXT) để ôn luyện riêng trên máy. Tự động nhận diện đáp án tô <b>chữ màu đỏ</b>.</p>
+  <input type="file" id="file" accept=".pdf,.docx,.txt">
+  <div id="prog" hidden><div class="bar"><i id="pbar"></i></div><small id="ptxt" class="mut"></small></div>
+  <div id="err" class="msg" hidden></div>
+ </div>
+
+ <!-- Mục 3: Bộ câu hỏi cá nhân đã lưu riêng trên máy -->
+ <div class="card">
+  <h2>💾 Bộ câu hỏi đã lưu trên máy bạn</h2>
+  <div id="saved"></div>
+ </div>
+
+ <button class="btn sec" id="bLb">🏆 Bảng xếp hạng</button>
+ <button class="btn sec" id="bAdminHome">📊 Quản lý &amp; Theo dõi</button>
+</section>
+
+<!-- Giao diện Quản lý & Theo dõi người chơi (Khóa bằng mã PIN riêng tư) -->
+<section id="admin" class="scr" hidden>
+ <div class="card">
+  <div class="row">
+   <div>
+    <h2 style="margin:0">📊 Bảng Quản Lý &amp; Theo Dõi Người Chơi</h2>
+    <p class="mut" style="margin:4px 0 0">Khu vực riêng tư được bảo vệ bằng mã PIN cố định của bạn.</p>
+   </div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn sm sec" id="bChangePin">🔑 Đổi mã PIN</button>
+    <button class="btn sm sec" id="bSimPlayer">🤖 Mô phỏng người chơi</button>
+    <button class="btn sm" id="bBackAdmin">← Trang chủ</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="stats-grid" id="adminStats"></div>
+
+ <!-- Quản lý Bộ đề cộng đồng -->
+ <div class="card">
+  <div class="row" style="margin-bottom:8px">
+   <div>
+    <h2 style="margin:0">📚 Quản lý Bộ đề cộng đồng (Không giới hạn câu)</h2>
+    <p class="mut" style="margin:2px 0 0">Tự động đồng bộ qua đám mây cho mọi máy, hoặc xuất file web đã nhúng cứng đề &amp; mã PIN để đẩy lên GitHub.</p>
+   </div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn sm" id="bAdminUploadPub">➕ Tải file lên cộng đồng</button>
+    <button class="btn sm sec" id="bExportHtml">📦 Xuất file web (kèm đề)</button>
+   </div>
+  </div>
+  <div id="adminPubList"></div>
+ </div>
+
+ <div class="card">
+  <div class="row" style="margin-bottom:10px">
+   <h2 style="margin:0">🟢 Đang chơi trực tiếp (Live)</h2>
+   <span class="live-badge"><i class="dot-live"></i> Cập nhật thời gian thực</span>
+  </div>
+  <div id="liveList" class="live-grid"></div>
+ </div>
+
+ <div class="card">
+  <div class="row" style="margin-bottom:10px">
+   <h2 style="margin:0">📜 Lịch sử tất cả người tham gia</h2>
+   <button class="btn sm danger" id="bClearHist">🗑 Xóa lịch sử</button>
+  </div>
+  <div class="filter-bar">
+   <input id="fSearch" placeholder="🔍 Tìm tên người chơi hoặc bộ đề...">
+   <select id="fStatus">
+    <option value="all">Tất cả trạng thái</option>
+    <option value="completed">🟢 Đã hoàn thành</option>
+    <option value="incomplete">🟠 Chưa hoàn thành (thoát giữa chừng)</option>
+   </select>
+  </div>
+  <div class="tbl-wrap" id="histTable"></div>
+ </div>
+</section>
+
+<section id="review" class="scr" hidden>
+ <div class="card">
+  <div class="row">
+   <h2 style="margin:0">Rà soát câu hỏi</h2>
+   <span id="reviewModeBadge" class="deck-badge">Chế độ cá nhân</span>
+  </div>
+  <p class="mut" style="margin-top:6px">Lướt xuống để xem toàn bộ danh sách câu hỏi hoặc bấm nhanh vào số thứ tự trên thanh điều hướng. Số có viền đỏ là câu chưa xác định được đáp án; hãy chọn đáp án đúng hoặc đánh dấu “Luyện tập”.</p>
+  <div id="rmsg"></div><div id="rsum" class="mut"></div>
+ </div>
+ <div class="card" id="rnav"></div>
+ <div id="rlist"></div>
+ <div class="rfoot">
+  <div>
+   <button class="btn sec" id="bAdd">➕ Thêm câu</button>
+   <button class="btn sec" id="bSave">💾 Lưu cá nhân</button>
+   <button class="btn sec" id="bPublishDeck">🌐 Đăng lên cộng đồng (Admin)</button>
+  </div>
+  <div><button class="btn sec" id="bBack1">← Trang chủ</button><button class="btn" id="bNext">Tiếp tục →</button></div>
+ </div>
+</section>
+
+<section id="rules" class="scr" hidden>
+ <div class="card"><h2>📖 Luật chơi</h2>
+  <ul>
+   <li>Click chọn trực tiếp vào đáp án bạn muốn trước khi hết giờ — hệ thống sẽ chấm điểm và tự động chuyển câu ngay lập tức.</li>
+   <li><b>Ôn tập câu sai tự động:</b> Cứ sau mỗi <b>7 câu</b> (hoặc ở cuối ván), nếu bạn có câu làm sai, hệ thống sẽ cho bạn <b>làm lại ngay các câu vừa sai</b> để ghi nhớ sâu trước khi đi tiếp!</li>
+   <li>Đúng: +100 điểm, cộng thêm tối đa +50 nếu trả lời nhanh (làm lại câu sai được cộng +50 điểm ôn tập). Sai hoặc hết giờ: −20 điểm (không xuống dưới 0).</li>
+   <li>Cứ 5 câu bạn nhận 1 lượt quay gacha, tối đa 4 lượt mỗi ván.</li>
+   <li>Giới hạn vật phẩm: nhân điểm tối đa ×3 cho câu kế tiếp; khiên tối đa 1; cộng giờ tối đa +10 giây.</li></ul>
+  <table><tr><th>Độ hiếm</th><th>Vật phẩm</th><th>Tác dụng</th><th>Xác suất</th></tr><tbody id="gtab"></tbody></table></div>
+ <div class="card row-grid">
+  <label>Giây mỗi câu<select id="sec"><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label>
+  <label><input type="checkbox" id="shQ" checked style="width:auto"> Xáo câu hỏi</label>
+  <label><input type="checkbox" id="shO" style="width:auto"> Xáo đáp án</label>
+  <label><input type="checkbox" id="snd" checked style="width:auto"> Hiệu ứng âm thanh</label>
+  <label><input type="checkbox" id="bgm" checked style="width:auto"> Nhạc nền Lofi</label></div>
+ <button class="btn" id="bStart">🚀 Bắt đầu</button><button class="btn sec" id="bBack2">← Quay lại</button>
+</section>
+
+<section id="game" class="scr" hidden>
+ <div class="gtop">
+  <span class="chip" id="hScore">🏆 0</span>
+  <span class="chip" id="hOk">✔ 0</span>
+  <span class="chip retry" id="hRetry" hidden>🔁 Ôn lại câu sai</span>
+  <span class="sp"></span>
+  <span class="chip" id="ttxt">⏱ 0</span>
+  <button class="gx" id="gbgm" title="Bật/Tắt nhạc nền">🎵 Nhạc: Bật</button>
+  <button class="gx" id="gexit">✕ Thoát</button>
+ </div>
+ <div class="tbar"><i id="tbar"></i></div>
+ <div class="stage" id="stage">
+  <div class="qzone"><div class="qbox"><span class="qpill" id="qpill"></span><span id="gq"></span></div><div id="gfb" class="fb" hidden></div></div>
+  <div class="tiles" id="gopts"></div>
+  <div class="gbot"><span class="who" id="who"></span><span class="buffs" id="hBuff"></span><span class="gact"><button class="btn" id="gnext" hidden>Tiếp →</button></span></div>
+ </div>
+</section>
+
+<section id="result" class="scr" hidden>
+ <div class="card" style="text-align:center"><div style="font-size:3rem" id="rEmo"></div><h2 id="rTitle"></h2><p id="rRemark"></p><div id="rStats"></div></div>
+ <div class="card"><h2>🏆 Bảng xếp hạng</h2><div class="lbbox"></div></div>
+ <button class="btn" id="bAgain">🔁 Chơi lại</button><button class="btn sec" id="bHome">Trang chủ</button>
+</section>
+
+<section id="lb" class="scr" hidden>
+ <div class="card"><h2>🏆 Bảng xếp hạng</h2><div class="lbbox"></div></div>
+ <button class="btn sec" id="bBack3">← Quay lại</button>
+</section>
+</div>
+
+<div id="gacha" class="ov" hidden><div class="gbox" id="gbox"></div></div>
+<div id="modalOv" class="ov" hidden><div class="gbox" id="modalBox" style="text-align:left;max-width:520px"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+"use strict";
+const RED_MARK = "\x01";
+const EMBEDDED_ADMIN_PIN = ""; // Tự động cập nhật khi xuất file web
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+/* ===== Kết nối Đồng Bộ Đám Mây REST Thời Gian Thực (Chạy độc lập 100% trên GitHub Pages) ===== */
+const Cloud = {
+  KEY_ID: "qz.cloud.sync.id",
+  defaultBin: "https://api.npoint.io/4b8f9c2a1d7e6035b912",
+  customUrl: "",
+  ready: false,
+  pollTimer: null,
+
+  url(){
+    return this.customUrl || Store.get(this.KEY_ID, "") || this.defaultBin;
+  },
+
+  async createNewBin(initialData){
+    try {
+      const res = await fetch("https://jsonblob.com/api/jsonBlob", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(initialData)
+      });
+      const loc = res.headers.get("Location") || res.headers.get("x-jsonblob");
+      if(res.ok && loc){
+        const fullUrl = loc.startsWith("http") ? loc : `https://jsonblob.com/api/jsonBlob/${loc.split("/").pop()}`;
+        Store.set(this.KEY_ID, fullUrl);
+        this.customUrl = fullUrl;
+        return fullUrl;
+      }
+    } catch(e){}
+    return "";
+  },
+
+  async getState(){
+    try {
+      const target = this.url();
+      const res = await fetch(target, {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if(!res.ok) return null;
+      this.ready = true;
+      const data = await res.json();
+      return (data && typeof data === "object") ? data : {};
+    } catch(e) {
+      return null;
+    }
+  },
+
+  async mutate(fn){
+    let cur = await this.getState();
+    if(!cur){
+      cur = { admin_pin: "", public_decks: {}, deleted_builtin: [], leaderboard: {}, live_sessions: {}, play_history: {} };
+    }
+    if(!cur.public_decks) cur.public_decks = {};
+    if(!Array.isArray(cur.deleted_builtin)) cur.deleted_builtin = [];
+    if(!cur.leaderboard) cur.leaderboard = {};
+    if(!cur.live_sessions) cur.live_sessions = {};
+    if(!cur.play_history) cur.play_history = {};
+    fn(cur);
+
+    const target = this.url();
+    try {
+      const res = await fetch(target, {
+        method: target.includes("npoint.io") ? "POST" : "PUT",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(cur)
+      });
+      if(res.ok){
+        this.ready = true;
+        return true;
+      }
+    } catch(e){}
+
+    const newUrl = await this.createNewBin(cur);
+    if(newUrl){
+      this.ready = true;
+      return true;
+    }
+    return false;
+  },
+
+  async init(){
+    const paramSync = new URLSearchParams(location.search).get("sync");
+    if(paramSync && paramSync.startsWith("http")){
+      Store.set(this.KEY_ID, paramSync);
+      this.customUrl = paramSync;
+    }
+    const st = await this.getState();
+    this.ready = st !== null;
+    if(this.ready){
+      await this.applyState(st);
+      this.startPolling();
+    }
+    return this.ready;
+  },
+
+  async applyState(data){
+    if(!data) return;
+
+    /* 0. Đồng bộ mã PIN quản trị (Khóa cố định trên mọi máy) */
+    if(data.admin_pin && typeof data.admin_pin === 'string'){
+      Store.set(Tracker.PIN_KEY, data.admin_pin);
+    }
+
+    /* 1. Đồng bộ Bộ đề cộng đồng (Tôn trọng cả các bộ đề mặc định đã bị Admin xóa) */
+    const deletedSet = new Set(Array.isArray(data.deleted_builtin) ? data.deleted_builtin : Store.get('qz.deleted.builtin', []));
+    Store.set('qz.deleted.builtin', [...deletedSet]);
+
+    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
+    const map = new Map();
+    builtin.forEach(d => map.set(d.name, d));
+    if(data.public_decks && typeof data.public_decks === 'object'){
+      Object.entries(data.public_decks).forEach(([docId, d]) => {
+        if(d && d.name && Array.isArray(d.qs)){
+          map.set(d.name, { ...d, docId, builtin: false });
+        }
+      });
+    }
+    const nextList = [...map.values()];
+    if(JSON.stringify(nextList) !== JSON.stringify(PubDecks.cache)){
+      PubDecks.cache = nextList;
+      await BigStore.set(PubDecks.KEY, nextList);
+      renderPubDecks();
+      if(!$('#admin').hidden) Tracker.renderAdmin();
+    }
+
+    /* 2. Đồng bộ Bảng xếp hạng thời gian thực */
+    if(data.leaderboard && typeof data.leaderboard === 'object'){
+      const arr = Object.values(data.leaderboard).filter(Boolean);
+      arr.sort((x,y) => (y.score||0) - (x.score||0) || (x.time||0) - (y.time||0));
+      LB.cloudList = arr.slice(0, 25);
+      $$('.lbbox').forEach(b => b.innerHTML = LB.html());
+    }
+
+    /* 3. Đồng bộ Người đang chơi trực tiếp & Lịch sử */
+    if(data.live_sessions && typeof data.live_sessions === 'object'){
+      const sMap = {}, now = Date.now();
+      Object.entries(data.live_sessions).forEach(([id, val]) => {
+        if(val && now - (val.updatedAt || val.startedAt || 0) < 15 * 60 * 1000){
+          sMap[id] = { id, ...val };
+        }
+      });
+      Tracker.cloudActive = sMap;
+    } else {
+      Tracker.cloudActive = {};
+    }
+
+    if(data.play_history && typeof data.play_history === 'object'){
+      const arr = Object.entries(data.play_history)
+        .map(([id, val]) => val ? ({ id, ...val }) : null)
+        .filter(Boolean);
+      arr.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
+      Tracker.cloudHist = arr.slice(0, 200);
+    }
+
+    Tracker.updateBadge();
+    if(!$('#admin').hidden) Tracker.renderAdmin();
+  },
+
+  startPolling(){
+    if(this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = setInterval(async () => {
+      const data = await this.getState();
+      if(data) await this.applyState(data);
+    }, 3000);
+  }
+};
+
+/* Kho lưu trữ dung lượng lớn bằng IndexedDB */
+const BigStore={
+  dbp:null,
+  open(){
+    if(this.dbp)return this.dbp;
+    this.dbp=new Promise(res=>{
+      if(!('indexedDB' in window)){res(null);return}
+      const req=indexedDB.open('qz_unlimited_db',1);
+      req.onupgradeneeded=e=>e.target.result.createObjectStore('kv');
+      req.onsuccess=e=>res(e.target.result);
+      req.onerror=()=>res(null);
+    });
+    return this.dbp;
+  },
+  async get(k,def){
+    const db=await this.open();
+    if(!db)return Store.get(k,def);
+    return new Promise(res=>{
+      const tx=db.transaction('kv','readonly');
+      const r=tx.objectStore('kv').get(k);
+      r.onsuccess=()=>res(r.result!==undefined?r.result:Store.get(k,def));
+      r.onerror=()=>res(Store.get(k,def));
+    });
+  },
+  async set(k,v){
+    const db=await this.open();
+    if(!db){Store.set(k,v);return}
+    return new Promise(res=>{
+      const tx=db.transaction('kv','readwrite');
+      tx.objectStore('kv').put(v,k);
+      tx.oncomplete=()=>res(true);
+      tx.onerror=()=>{Store.set(k,v);res(false)};
+    });
+  }
+};
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const L="ABCDEF";let AC;
+let uploadTarget = 'personal';
+
+function uiAlert(title, msg, cb){
+  const ov=$('#modalOv'), box=$('#modalBox');
+  ov.hidden=false;
+  box.innerHTML=`<h2 style="margin-top:0">${esc(title)}</h2><p>${esc(msg)}</p><div style="text-align:right;margin-top:14px"><button class="btn" id="mOk">Đã hiểu</button></div>`;
+  $('#mOk').focus();
+  $('#mOk').onclick=()=>{ov.hidden=true;if(cb)cb()};
+}
+function uiConfirm(title, msg, onYes){
+  const ov=$('#modalOv'), box=$('#modalBox');
+  ov.hidden=false;
+  box.innerHTML=`<h2 style="margin-top:0">${esc(title)}</h2><p>${esc(msg)}</p><div style="text-align:right;margin-top:14px"><button class="btn sec" id="mNo">Hủy</button><button class="btn danger" id="mYes">Xác nhận</button></div>`;
+  $('#mNo').onclick=()=>{ov.hidden=true};
+  $('#mYes').onclick=()=>{ov.hidden=true;onYes()};
+}
+
+function show(id){
+  $$('.scr').forEach(s=>s.hidden=s.id!==id);
+  if(id!=='game')BGM.stop();
+  if(id==='admin')Tracker.renderAdmin();
+  scrollTo(0,0);
+}
+function beep(seq){if(!$('#snd').checked)return;try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();seq.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+i*.12;o.start(t);o.stop(t+.11)})}catch(e){}}
+
+/* ===== Trình tạo nhạc nền Lofi Ambient bằng Web Audio API ===== */
+const BGM={
+ timer:null,step:0,
+ chords:[
+  [261.63,329.63,392.00,493.88],
+  [220.00,261.63,329.63,392.00],
+  [174.61,220.00,261.63,329.63],
+  [196.00,246.94,293.66,349.23]
+ ],
+ start(){
+  this.stop();
+  if(!$('#bgm').checked)return;
+  try{
+   AC=AC||new AudioContext();
+   if(AC.state==='suspended')AC.resume();
+   this.playBar();
+   this.timer=setInterval(()=>this.playBar(),2800);
+  }catch(e){}
+ },
+ playBar(){
+  if(!$('#bgm').checked||$('#game').hidden){this.stop();return}
+  try{
+   const notes=this.chords[this.step%this.chords.length];
+   this.step++;
+   const now=AC.currentTime;
+   notes.forEach((freq,idx)=>{
+    const osc=AC.createOscillator(),gain=AC.createGain(),flt=AC.createBiquadFilter();
+    osc.type=idx===0?'sine':'triangle';
+    osc.frequency.setValueAtTime(freq,now+idx*0.08);
+    flt.type='lowpass';flt.frequency.value=750;
+    gain.gain.setValueAtTime(0.0001,now+idx*0.08);
+    gain.gain.exponentialRampToValueAtTime(0.024,now+idx*0.08+0.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+2.7);
+    osc.connect(flt);flt.connect(gain);gain.connect(AC.destination);
+    osc.start(now+idx*0.08);osc.stop(now+2.75);
+   });
+  }catch(e){}
+ },
+ stop(){if(this.timer){clearInterval(this.timer);this.timer=null}}
+};
+
+function syncBgmBtn(){
+ const on=$('#bgm').checked;
+ $('#gbgm').textContent=on?'🎵 Nhạc: Bật':'🔇 Nhạc: Tắt';
+}
+$('#gbgm').onclick=()=>{
+ $('#bgm').checked=!$('#bgm').checked;
+ syncBgmBtn();
+ if($('#bgm').checked)BGM.start();else BGM.stop();
+};
+
+/* ===== Mô-đun Theo dõi Người chơi & Bảo mật PIN cố định ===== */
+const Tracker = {
+  KEY_ACTIVE: 'qz.live.active',
+  KEY_HIST: 'qz.live.history',
+  PIN_KEY: 'qz.admin.pin',
+  bc: ('BroadcastChannel' in window) ? new BroadcastChannel('qz_live_sync') : null,
+  simTimer: null,
+  cloudActive: {},
+  cloudHist: [],
+
+  getPin(){
+    return Store.get(this.PIN_KEY, '') || EMBEDDED_ADMIN_PIN || '';
+  },
+
+  async syncPinFromCloud(){
+    if(this.getPin()) return this.getPin();
+    const st = await Cloud.getState();
+    if(st && st.admin_pin){
+      Store.set(this.PIN_KEY, st.admin_pin);
+      return st.admin_pin;
+    }
+    return '';
+  },
+
+  async savePinEverywhere(pin){
+    Store.set(this.PIN_KEY, pin);
+    await Cloud.mutate(cur => { cur.admin_pin = pin; });
+  },
+
+  async openProtected(onSuccess){
+    const existingPin = await this.syncPinFromCloud();
+    const ov = $('#modalOv'), box = $('#modalBox');
+    ov.hidden = false;
+
+    if(!existingPin){
+      box.innerHTML = `
+        <h2 style="margin-top:0">🔐 Thiết lập mã PIN Quản trị viên</h2>
+        <p class="mut">Tạo mã PIN riêng (4–8 ký tự). Mã này sẽ được khóa cố định trên tất cả các thiết bị để chỉ mình bạn mới có quyền vào Quản lý và đăng đề cộng đồng.</p>
+        <input id="pinNew1" type="password" maxlength="12" placeholder="Nhập mã PIN mới (ví dụ: 1234)" style="margin-bottom:8px">
+        <input id="pinNew2" type="password" maxlength="12" placeholder="Nhập lại mã PIN để xác nhận">
+        <div id="pinErr" class="msg" hidden></div>
+        <div style="text-align:right;margin-top:14px">
+          <button class="btn sec" id="pinCancel">Hủy</button>
+          <button class="btn" id="pinSave">Lưu mã PIN &amp; Tiếp tục</button>
+        </div>`;
+      $('#pinNew1').focus();
+      $('#pinCancel').onclick = () => { ov.hidden = true; };
+      const saveFn = async () => {
+        const p1 = $('#pinNew1').value.trim(), p2 = $('#pinNew2').value.trim();
+        if(p1.length < 4){ $('#pinErr').textContent = 'Mã PIN cần ít nhất 4 ký tự.'; $('#pinErr').hidden = false; return; }
+        if(p1 !== p2){ $('#pinErr').textContent = 'Hai lần nhập mã PIN chưa khớp.'; $('#pinErr').hidden = false; return; }
+        $('#pinSave').disabled = true;
+        $('#pinSave').textContent = 'Đang khóa mã PIN...';
+        await this.savePinEverywhere(p1);
+        ov.hidden = true;
+        if(onSuccess) onSuccess(); else show('admin');
+      };
+      $('#pinSave').onclick = saveFn;
+      $('#pinNew2').onkeydown = e => { if(e.key === 'Enter') saveFn(); };
+    } else {
+      box.innerHTML = `
+        <h2 style="margin-top:0">🔒 Xác thực quyền Quản trị viên</h2>
+        <p class="mut">Khu vực này đã được khóa bằng mã PIN của quản trị viên. Vui lòng nhập đúng mã PIN để tiếp tục:</p>
+        <input id="pinCheck" type="password" maxlength="12" placeholder="Nhập mã PIN quản trị của bạn...">
+        <div id="pinErr" class="msg" hidden></div>
+        <div style="text-align:right;margin-top:14px">
+          <button class="btn sec" id="pinCancel">Hủy</button>
+          <button class="btn" id="pinSubmit">Mở khóa</button>
+        </div>`;
+      $('#pinCheck').focus();
+      $('#pinCancel').onclick = () => { ov.hidden = true; };
+      const checkFn = () => {
+        const val = $('#pinCheck').value.trim();
+        if(val === existingPin){
+          ov.hidden = true;
+          if(onSuccess) onSuccess(); else show('admin');
+        } else {
+          $('#pinErr').textContent = '❌ Sai mã PIN! Bạn không có quyền truy cập chức năng này.';
+          $('#pinErr').hidden = false;
+          $('#pinCheck').select();
+        }
+      };
+      $('#pinSubmit').onclick = checkFn;
+      $('#pinCheck').onkeydown = e => { if(e.key === 'Enter') checkFn(); };
+    }
+  },
+
+  changePin(){
+    const ov = $('#modalOv'), box = $('#modalBox');
+    ov.hidden = false;
+    box.innerHTML = `
+      <h2 style="margin-top:0">🔑 Đổi mã PIN Quản trị viên</h2>
+      <input id="oldPin" type="password" maxlength="12" placeholder="Mã PIN hiện tại" style="margin-bottom:8px">
+      <input id="newPin1" type="password" maxlength="12" placeholder="Mã PIN mới (từ 4 ký tự)" style="margin-bottom:8px">
+      <input id="newPin2" type="password" maxlength="12" placeholder="Nhập lại mã PIN mới">
+      <div id="pinErr" class="msg" hidden></div>
+      <div style="text-align:right;margin-top:14px">
+        <button class="btn sec" id="pinCancel">Hủy</button>
+        <button class="btn" id="pinSave">Cập nhật PIN</button>
+      </div>`;
+    $('#oldPin').focus();
+    $('#pinCancel').onclick = () => { ov.hidden = true; };
+    $('#pinSave').onclick = async () => {
+      const oldP = $('#oldPin').value.trim(), p1 = $('#newPin1').value.trim(), p2 = $('#newPin2').value.trim();
+      if(oldP !== this.getPin()){ $('#pinErr').textContent = 'Mã PIN hiện tại không đúng.'; $('#pinErr').hidden = false; return; }
+      if(p1.length < 4){ $('#pinErr').textContent = 'Mã PIN mới cần ít nhất 4 ký tự.'; $('#pinErr').hidden = false; return; }
+      if(p1 !== p2){ $('#pinErr').textContent = 'Hai lần nhập mã PIN mới chưa khớp.'; $('#pinErr').hidden = false; return; }
+      $('#pinSave').disabled = true;
+      $('#pinSave').textContent = 'Đang lưu...';
+      await this.savePinEverywhere(p1);
+      ov.hidden = true;
+      uiAlert('Thành công', 'Đã cập nhật mã PIN quản trị mới trên tất cả thiết bị.');
+    };
+  },
+
+  getActive(){
+    const local = Store.get(this.KEY_ACTIVE, {});
+    const merged = { ...local, ...this.cloudActive };
+    const now = Date.now();
+    let changed = false;
+    Object.keys(merged).forEach(id => {
+      if(now - (merged[id].updatedAt || merged[id].startedAt) > 15 * 60 * 1000){
+        delete merged[id];
+        changed = true;
+      }
+    });
+    if(changed) Store.set(this.KEY_ACTIVE, merged);
+    return merged;
+  },
+
+  getHistory(){
+    const local = Store.get(this.KEY_HIST, []);
+    const map = new Map();
+    [...local, ...this.cloudHist].forEach(h => { if(h && h.id) map.set(h.id, h); });
+    const list = [...map.values()];
+    list.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
+    return list;
+  },
+
+  saveActive(map){
+    Store.set(this.KEY_ACTIVE, map);
+    this.notify();
+  },
+
+  pushHistory(record){
+    const hist = Store.get(this.KEY_HIST, []).filter(x => x.id !== record.id);
+    hist.unshift(record);
+    Store.set(this.KEY_HIST, hist.slice(0, 200));
+    this.notify();
+    Cloud.mutate(cur => {
+      delete cur.live_sessions[record.id];
+      cur.play_history[record.id] = record;
+    });
+  },
+
+  notify(){
+    this.updateBadge();
+    if(this.bc) this.bc.postMessage({ type: 'sync' });
+    if(!$('#admin').hidden) this.renderAdmin();
+  },
+
+  startSession(playerName, deckName, totalQs){
+    const id = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    const active = Store.get(this.KEY_ACTIVE, {});
+    const sessData = {
+      id,
+      name: playerName,
+      deck: deckName || 'Đề cương tự tải',
+      total: totalQs,
+      answered: 0,
+      correct: 0,
+      score: 0,
+      startedAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    active[id] = sessData;
+    this.saveActive(active);
+    Cloud.mutate(cur => { cur.live_sessions[id] = sessData; });
+    return id;
+  },
+
+  updateSession(id, patch){
+    if(!id) return;
+    const active = Store.get(this.KEY_ACTIVE, {});
+    if(!active[id]) return;
+    Object.assign(active[id], patch, { updatedAt: Date.now() });
+    const snap = { ...active[id] };
+    this.saveActive(active);
+    Cloud.mutate(cur => { cur.live_sessions[id] = snap; });
+  },
+
+  endSession(id, status){
+    if(!id) return;
+    const active = Store.get(this.KEY_ACTIVE, {});
+    const s = active[id] || this.cloudActive[id];
+    if(!s) return;
+    delete active[id];
+    delete this.cloudActive[id];
+    this.saveActive(active);
+    const endedAt = Date.now();
+    this.pushHistory({
+      ...s,
+      status,
+      endedAt,
+      duration: Math.max(1, Math.round((endedAt - s.startedAt) / 1000))
+    });
+  },
+
+  updateBadge(){
+    const count = Object.keys(this.getActive()).length;
+    const badge = $('#liveCountBadge');
+    if(badge) badge.textContent = `${count} đang chơi`;
+  },
+
+  fmtDuration(sec){
+    if(sec < 60) return sec + 's';
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return `${m}p ${s}s`;
+  },
+
+  fmtTime(ts){
+    const d = new Date(ts);
+    return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString('vi-VN');
+  },
+
+  renderAdmin(){
+    const activeMap = this.getActive();
+    const activeArr = Object.values(activeMap).sort((a,b) => b.updatedAt - a.updatedAt);
+    const histArr = this.getHistory();
+    const completedCount = histArr.filter(h => h.status === 'completed').length;
+    const incompleteCount = histArr.filter(h => h.status === 'incomplete').length;
+
+    $('#adminStats').innerHTML = `
+      <div class="stat-box"><div class="v" style="color:var(--ok)">${activeArr.length}</div><div class="l">🟢 Đang chơi trực tiếp</div></div>
+      <div class="stat-box"><div class="v">${histArr.length + activeArr.length}</div><div class="l">👥 Tổng lượt tham gia</div></div>
+      <div class="stat-box"><div class="v" style="color:var(--ok)">${completedCount}</div><div class="l">✅ Đã hoàn thành bài</div></div>
+      <div class="stat-box"><div class="v" style="color:var(--warn)">${incompleteCount}</div><div class="l">🟠 Chưa hoàn thành (thoát sớm)</div></div>
+    `;
+
+    const pubList = PubDecks.all();
+    $('#adminPubList').innerHTML = pubList.length ? pubList.map((d, idx) => `
+      <div class="deck-item">
+        <div>
+          <b>📘 ${esc(d.name)}</b> <span class="deck-badge">${d.qs.length} câu</span>
+          ${d.builtin ? '<span class="mut" style="font-size:.8rem"> · Mặc định</span>' : '<span class="mut" style="font-size:.8rem"> · Đã đăng</span>'}
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn sm sec" data-pub-edit="${idx}">✏️ Sửa đề</button>
+          <button class="btn sm danger" data-pub-del="${idx}">🗑 Gỡ khỏi cộng đồng</button>
+        </div>
+      </div>
+    `).join('') : '<p class="mut">Chưa có bộ đề cộng đồng nào.</p>';
+
+    $('#liveList').innerHTML = activeArr.length ? activeArr.map(s => {
+      const pct = s.total ? Math.min(100, Math.round((s.answered / s.total) * 100)) : 0;
+      const elapsed = Math.max(1, Math.round((Date.now() - s.startedAt) / 1000));
+      return `<div class="live-card">
+        <div class="row" style="margin-bottom:4px">
+          <b>🎮 ${esc(s.name)}</b>
+          <span class="st-pill st-live">Đang làm bài</span>
+        </div>
+        <div class="mut" style="font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📚 ${esc(s.deck)}</div>
+        <div class="pbar"><i style="width:${pct}%"></i></div>
+        <div class="row" style="font-size:.88rem">
+          <span>Đã làm: <b>${s.answered}/${s.total}</b> câu (đúng ${s.correct})</span>
+          <b style="color:var(--pri)">🏆 ${s.score} điểm</b>
+        </div>
+        <div class="mut" style="font-size:.78rem;margin-top:4px">Thời gian đã chơi: ${this.fmtDuration(elapsed)}</div>
+      </div>`;
+    }).join('') : '<p class="mut" style="grid-column:1/-1;margin:4px 0">Hiện chưa có người chơi nào đang làm bài trực tiếp.</p>';
+
+    const kw = ($('#fSearch').value || '').trim().toLowerCase();
+    const st = $('#fStatus').value;
+    const rows = [
+      ...activeArr.map(s => ({ ...s, status: 'live', endedAt: s.updatedAt, duration: Math.round((Date.now() - s.startedAt) / 1000) })),
+      ...histArr
+    ].filter(item => {
+      if(st !== 'all' && item.status !== st) return false;
+      if(kw && !item.name.toLowerCase().includes(kw) && !(item.deck || '').toLowerCase().includes(kw)) return false;
+      return true;
+    });
+
+    $('#histTable').innerHTML = rows.length ? `<table>
+      <tr>
+        <th>Người chơi</th>
+        <th>Bộ đề</th>
+        <th>Trạng thái</th>
+        <th>Tiến độ làm bài</th>
+        <th>Điểm số</th>
+        <th>Thời gian</th>
+      </tr>
+      ${rows.map(r => {
+        const badge = r.status === 'live'
+          ? '<span class="st-pill st-live">🔵 Đang chơi</span>'
+          : r.status === 'completed'
+            ? '<span class="st-pill st-done">🟢 Hoàn thành</span>'
+            : '<span class="st-pill st-drop">🟠 Chưa hoàn thành</span>';
+        return `<tr>
+          <td><b>${esc(r.name)}</b></td>
+          <td class="mut">${esc(r.deck || '—')}</td>
+          <td>${badge}</td>
+          <td><b>${r.answered}/${r.total}</b> câu <span class="mut">(đúng ${r.correct})</span></td>
+          <td><b style="color:var(--pri)">${r.score}</b></td>
+          <td class="mut" style="font-size:.82rem">${this.fmtDuration(r.duration || 0)}<br>${this.fmtTime(r.endedAt || r.startedAt)}</td>
+        </tr>`;
+      }).join('')}
+    </table>` : '<p class="mut">Chưa có dữ liệu lịch sử phù hợp.</p>';
+  },
+
+  simulate(){
+    if(this.simTimer){
+      clearInterval(this.simTimer);
+      this.simTimer = null;
+      $('#bSimPlayer').textContent = '🤖 Mô phỏng người chơi';
+      return;
+    }
+    const bots = ['Minh Anh', 'Hoàng Nam', 'Khánh Linh', 'Tuấn Kiệt', 'Thảo Vy'];
+    const botName = bots[Math.floor(Math.random() * bots.length)];
+    const total = 8;
+    const id = this.startSession(botName, 'Kiến thức chung', total);
+    let step = 0, ok = 0, score = 0;
+    $('#bSimPlayer').textContent = '⏹ Dừng mô phỏng';
+    this.renderAdmin();
+
+    this.simTimer = setInterval(() => {
+      step++;
+      const isRight = Math.random() > 0.3;
+      if(isRight){ ok++; score += 115; } else { score = Math.max(0, score - 20); }
+      this.updateSession(id, { answered: step, correct: ok, score });
+
+      if(step === 4 && Math.random() > 0.55){
+        clearInterval(this.simTimer);
+        this.simTimer = null;
+        $('#bSimPlayer').textContent = '🤖 Mô phỏng người chơi';
+        this.endSession(id, 'incomplete');
+        return;
+      }
+      if(step >= total){
+        clearInterval(this.simTimer);
+        this.simTimer = null;
+        $('#bSimPlayer').textContent = '🤖 Mô phỏng người chơi';
+        this.endSession(id, 'completed');
+        LB.add({ name: botName, score, time: total * 6 });
+      }
+    }, 1500);
+  }
+};
+
+if(Tracker.bc){
+  Tracker.bc.onmessage = () => {
+    Tracker.updateBadge();
+    if(!$('#admin').hidden) Tracker.renderAdmin();
+  };
+}
+addEventListener('storage', e => {
+  if(e.key === Tracker.KEY_ACTIVE || e.key === Tracker.KEY_HIST || e.key === 'qz.lb'){
+    Tracker.updateBadge();
+    if(!$('#admin').hidden) Tracker.renderAdmin();
+    $$('.lbbox').forEach(b=>b.innerHTML=LB.html());
+  }
+});
+addEventListener('beforeunload', () => {
+  if(G && G.sessionId && !G.finished){
+    Tracker.endSession(G.sessionId, 'incomplete');
+  }
+});
+
+$('#bAdminTop').onclick = () => Tracker.openProtected();
+$('#bAdminHome').onclick = () => Tracker.openProtected();
+$('#bBackAdmin').onclick = () => { renderSaved(); renderPubDecks(); show('home'); };
+$('#bChangePin').onclick = () => Tracker.changePin();
+$('#bSimPlayer').onclick = () => Tracker.simulate();
+$('#fSearch').oninput = () => Tracker.renderAdmin();
+$('#fStatus').onchange = () => Tracker.renderAdmin();
+$('#bClearHist').onclick = () => {
+  uiConfirm('Xóa toàn bộ lịch sử?', 'Hành động này sẽ xóa danh sách lịch sử các lượt đã tham gia.', () => {
+    Store.set(Tracker.KEY_HIST, []);
+    Tracker.cloudHist = [];
+    Cloud.mutate(cur => { cur.play_history = {}; });
+    Tracker.renderAdmin();
+  });
+};
+
+$('#adminPubList').addEventListener('click', e => {
+  const editIdx = e.target.dataset.pubEdit;
+  const delIdx = e.target.dataset.pubDel;
+  if(editIdx !== undefined){
+    const d = PubDecks.all()[+editIdx];
+    if(!d) return;
+    deck = JSON.parse(JSON.stringify(d));
+    uploadTarget = 'public';
+    openReview('<div class="msg info">Đang chỉnh sửa bộ đề cộng đồng. Sau khi sửa xong, bấm <b>🌐 Đăng lên cộng đồng (Admin)</b> để lưu lại.</div>');
+  }
+  if(delIdx !== undefined){
+    uiConfirm('Gỡ bộ đề khỏi cộng đồng?', 'Người chơi khác trên tất cả các thiết bị sẽ không còn thấy bộ đề này ở trang chủ nữa.', async () => {
+      await PubDecks.del(+delIdx);
+      renderPubDecks();
+      Tracker.renderAdmin();
+    });
+  }
+});
+
+/* ===== Mô-đun 1: Tải & đọc tệp (Bắt màu đỏ chuẩn cho cả PDF & DOCX) ===== */
+const WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function isRedCssColor(c){
+ if(!c)return false;
+ c=c.trim().toLowerCase();
+ if(['red','darkred','crimson','firebrick','maroon','indianred','tomato','orangered'].includes(c))return true;
+ let r=0,g=0,b=0;
+ if(c.startsWith('#')){
+  let h=c.slice(1);
+  if(h.length===3)h=h.split('').map(x=>x+x).join('');
+  if(h.length>=6){r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16);}
+ }else if(c.startsWith('rgb')){
+  const m=c.match(/[\d.]+/g);
+  if(m&&m.length>=3){r=+m[0];g=+m[1];b=+m[2];}
+ }
+ return r>120 && (r-g)>50 && (r-b)>50;
+}
+
+const Loader={
+ async read(file,prog){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='txt')return{text:await file.text(),empty:[]};
+  const buf=await file.arrayBuffer();
+  if(ext==='docx'){
+   if(!window.mammoth)throw Error('lib');
+   const res=await mammoth.convertToHtml({arrayBuffer:buf},{
+    styleMap:["r[style-name*='Red'] => span.red-ans:fresh"]
+   });
+   const div=document.createElement('div');
+   div.innerHTML=res.value;
+   const lines=[];
+   const walk=(node,redParent)=>{
+    if(node.nodeType===3){
+     const txt=node.nodeValue;
+     if(txt.trim())lines.push((redParent?RED_MARK:'')+txt);
+     else lines.push(txt);
+     return;
+    }
+    if(node.nodeType!==1)return;
+    const tag=node.tagName;
+    const styleColor=node.style&&node.style.color;
+    const attrColor=node.getAttribute('color');
+    const isRed=redParent||node.classList.contains('red-ans')||isRedCssColor(styleColor)||isRedCssColor(attrColor);
+    const isBlock=/^(P|DIV|LI|TR|H[1-6]|BR)$/.test(tag);
+    if(tag==='BR'){lines.push('\n');return;}
+    for(const ch of node.childNodes)walk(ch,isRed);
+    if(isBlock)lines.push('\n');
+   };
+   walk(div,false);
+   const rawText=lines.join('').split('\n').map(ln=>{
+    if(ln.includes(RED_MARK))return RED_MARK+ln.split(RED_MARK).join('');
+    return ln;
+   }).join('\n');
+   return{text:rawText,empty:[]};
+  }
+  if(ext==='pdf'){
+   if(!window.pdfjsLib)throw Error('lib');
+   pdfjsLib.GlobalWorkerOptions.workerSrc=WORKER;
+   const pdf=await pdfjsLib.getDocument({data:buf}).promise;let text='',empty=[];
+   for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p),c=await page.getTextContent(),rows=new Map();
+    await Loader.colors(page,c.items);
+    c.items.forEach(it=>{const y=Math.round(it.transform[5]/3.5);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(it)});
+    const t=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,r])=>Loader.line(r)).join('\n');
+    if(t.replace(/\s/g,'').length<15)empty.push(p);
+    text+=t+'\n';prog(p/pdf.numPages)}
+   return{text,empty}}
+  throw Error('type')
+ },
+ line(r){
+  r.sort((a,b)=>a.transform[4]-b.transform[4]);let s='',end=null;
+  for(const it of r){
+   if(!it.str)continue;
+   if(end!==null&&!s.endsWith(' ')&&!it.str.startsWith(' ')&&it.transform[4]-end>Math.max(1,(it.height||10)*.18))s+=' ';
+   const isRedItem=it.ink>4 && (it.rd/it.ink)>=0.20;
+   s+=(isRedItem?RED_MARK:'')+it.str;
+   end=it.transform[4]+it.width;
+  }
+  return s;
+ },
+ async colors(page,items){
+  try{
+   const vp=page.getViewport({scale:1.8}),cv=document.createElement('canvas');
+   cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+   const ctx=cv.getContext('2d',{willReadFrequently:true});
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+   await page.render({canvasContext:ctx,viewport:vp}).promise;
+   const W=cv.width,H=cv.height,d=ctx.getImageData(0,0,W,H).data;
+   for(const it of items){
+    if(!it.str.trim())continue;
+    const m=pdfjsLib.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3])||12;
+    const x0=Math.max(0,Math.floor(m[4]-2));
+    const x1=Math.min(W,Math.ceil(m[4]+it.width*vp.scale+2));
+    const y0=Math.max(0,Math.floor(m[5]-h*.85));
+    const y1=Math.min(H,Math.ceil(m[5]+h*.22));
+    let ink=0,rd=0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+     const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+     if(r>230&&g>230&&b>230)continue;
+     ink++;
+     if(r>115 && (r-g)>45 && (r-b)>45 && r>g*1.4 && r>b*1.4)rd++;
+    }
+    it.ink=ink;it.rd=rd;
+   }
+  }catch(e){}
+ }
+};
+
+/* ===== Mô-đun 2: Trích xuất câu hỏi ===== */
+const Parser={
+ parse(text){
+  text=text.normalize('NFC')
+   .replace(/(^|\s)\x01\s*([A-F][.)])/g,'$1*$2')
+   .replace(/(^|\s)([A-F][.)])\s*\x01/g,'$1*$2 ')
+   .replace(/\r/g,'').replace(/[ \t\u00a0]+/g,' ');
+
+  let mode='tn',last=0,out='',h,essay=false;
+  const hr=/^[ \t]*(?:(?:phần|part)[ \t]*)?[ivx\d]{0,4}[ \t]*[.:)\-–]?[ \t]*(?:câu hỏi[ \t]*)?(trắc nghiệm|tự luận)\b.*$/gimu;
+  while((h=hr.exec(text))){if(mode==='tn')out+=text.slice(last,h.index);last=h.index+h[0].length;mode=/^tự/i.test(h[1])?'tl':'tn';if(mode==='tl')essay=true}
+  if(mode==='tn')out+=text.slice(last);text=out;
+
+  const re=/(?:^|\n)\s*(?:Câu|Question|Q)\s*\d+\s*[.:)\-]?\s*/giu,idx=[];let m;
+  while((m=re.exec(text)))idx.push({s:m.index,e:re.lastIndex});
+  const all=idx.map((x,k)=>this.block(text.slice(x.e,k+1<idx.length?idx[k+1].s:text.length)));
+  const qs=all.filter(q=>q.opts.length>1);
+  return{qs,dropped:all.length-qs.length,essay};
+ },
+ block(b){
+  let ans=-1,exp='';
+  const am=b.match(/(?:đáp án(?: đúng)?|answer)\s*[:：\-]?\s*\(?\s*([A-F])(?![\p{L}\d])/iu);
+  if(am){ans=L.indexOf(am[1].toUpperCase());b=b.replace(am[0],' ')}
+  const em=b.match(/(?:giải thích|lời giải|hướng dẫn giải|ghi chú)\s*[:：]\s*([\s\S]*)$/iu);
+  if(em){exp=em[1].split(RED_MARK).join('').replace(/\s+/g,' ').trim();b=b.slice(0,em.index)}
+  const rx=/(?:^|\s)(\*?)([A-F])[.)]\s+/g,hits=[];let m;
+  while((m=rx.exec(b))){if(m[2]===L[hits.length])hits.push({p:m.index,e:rx.lastIndex,star:!!m[1]})}
+  let stem=b,opts=[],st=0;
+  if(hits.length){
+   stem=b.slice(0,hits[0].p).split(RED_MARK).join('');
+   hits.forEach((h,k)=>{
+    let t=b.slice(h.e,k+1<hits.length?hits[k+1].p:b.length);
+    const hasRedInside=t.includes(RED_MARK);
+    t=t.split(RED_MARK).join('');
+    if(/[✓✔]|\(đúng\)/i.test(t)){ans=k;t=t.replace(/[✓✔]|\(đúng\)/gi,'')}
+    if(h.star||hasRedInside){ans=k;st++}
+    opts.push(t.replace(/\s+/g,' ').trim());
+   });
+  }
+  if(st>1)ans=-1;
+  stem=stem.replace(/\s+/g,' ').trim();
+  return{q:stem,opts,ans:opts.length>ans?ans:-1,exp,practice:false};
+ }
+};
+const isWarn=q=>!q.q||q.opts.length<2||q.ans<0||q.opts.some(o=>!o);
+
+/* ===== Mô-đun 3: Dữ liệu (Kho đề cộng đồng & Kho đề cá nhân không giới hạn câu) ===== */
+let deck={name:'',qs:[]};
+const SAMPLE=[
+["Thủ đô của Việt Nam là thành phố nào?",["Huế","Hà Nội","Đà Nẵng","Cần Thơ"],1,"Hà Nội là thủ đô từ năm 1010 (Thăng Long)."],
+["Sông nào chảy qua thành phố Hà Nội?",["Sông Hồng","Sông Hương","Sông Đà Rằng","Sông Cửu Long"],0,"Sông Hồng chảy qua Hà Nội."],
+["Đỉnh núi cao nhất Việt Nam là gì?",["Bạch Mã","Ngọc Linh","Fansipan","Tam Đảo"],2,"Fansipan cao khoảng 3.143 m, gọi là “Nóc nhà Đông Dương”."],
+["Vịnh Hạ Long thuộc tỉnh nào?",["Quảng Ninh","Hải Phòng","Thanh Hóa","Quảng Bình"],0,"Vịnh Hạ Long nằm ở Quảng Ninh."],
+["Quốc khánh Việt Nam là ngày nào?",["30/4","1/5","2/9","19/8"],2,"Ngày 2/9/1945 Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập."],
+["Đảo lớn nhất của Việt Nam là đảo nào?",["Cát Bà","Phú Quốc","Côn Đảo","Lý Sơn"],1,"Phú Quốc là đảo lớn nhất, thuộc Kiên Giang."],
+["Quốc hoa của Việt Nam thường được nhắc đến là hoa gì?",["Hoa đào","Hoa mai","Hoa sen","Hoa lan"],2,"Hoa sen tượng trưng cho sự thanh cao."],
+["Cố đô Huế là kinh đô của triều đại nào?",["Nhà Lý","Nhà Trần","Nhà Nguyễn","Nhà Lê"],2,"Huế là kinh đô triều Nguyễn (1802–1945)."],
+["Hang Sơn Đoòng nằm ở tỉnh nào?",["Quảng Bình","Hà Giang","Lạng Sơn","Ninh Bình"],0,"Hang Sơn Đoòng ở Phong Nha – Kẻ Bàng, Quảng Bình."],
+["Hành tinh nào gần Mặt Trời nhất?",["Sao Kim","Sao Hỏa","Trái Đất","Sao Thủy"],3,"Sao Thủy là hành tinh gần Mặt Trời nhất."],
+["Nước tinh khiết sôi ở nhiệt độ bao nhiêu (áp suất thường)?",["90°C","100°C","110°C","120°C"],1,"Ở áp suất khí quyển chuẩn, nước sôi ở 100°C."],
+["Đại dương lớn nhất thế giới là gì?",["Đại Tây Dương","Ấn Độ Dương","Bắc Băng Dương","Thái Bình Dương"],3,"Thái Bình Dương chiếm diện tích lớn nhất."],
+["Tác giả của “Truyện Kiều” là ai?",["Nguyễn Du","Nguyễn Trãi","Hồ Xuân Hương","Nguyễn Đình Chiểu"],0,"Đại thi hào Nguyễn Du."],
+["Chiến thắng Điện Biên Phủ diễn ra vào năm nào?",["1945","1954","1968","1975"],1,"Chiến dịch Điện Biên Phủ kết thúc ngày 7/5/1954."],
+["Số nguyên tố nhỏ nhất là số nào?",["0","1","2","3"],2,"2 là số nguyên tố nhỏ nhất và là số nguyên tố chẵn duy nhất."]];
+
+/* Kho bộ đề cộng đồng mặc định (tự động cập nhật khi xuất file HTML) */
+const BUILTIN_PUB_DECKS = [
+  {
+    name: "Kiến thức chung",
+    builtin: true,
+    qs: SAMPLE.map(s=>({q:s[0],opts:[...s[1]],ans:s[2],exp:s[3],practice:false}))
+  }
+];
+
+const PubDecks = {
+  KEY: 'qz.pub.decks',
+  cache: null,
+  async init(){
+    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
+    const saved = await BigStore.get(this.KEY, null);
+    if(saved !== null){
+      this.cache = saved.filter(d => !(d.builtin && deletedSet.has(d.name)));
+    } else {
+      this.cache = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
+    }
+    return this.cache;
+  },
+  all(){
+    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
+    if(this.cache !== null) return this.cache;
+    return JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS)).filter(d => !deletedSet.has(d.name));
+  },
+  async upsert(d){
+    const docId = 'pub_' + encodeURIComponent(d.name).replace(/%/g,'_').slice(0,60);
+    const cleanDeck = { ...JSON.parse(JSON.stringify(d)), docId, builtin: false, updatedAt: Date.now() };
+    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
+    deletedSet.delete(d.name);
+    Store.set('qz.deleted.builtin', [...deletedSet]);
+
+    const list = this.all().filter(x => x.name !== d.name);
+    list.unshift(cleanDeck);
+    this.cache = list;
+    await BigStore.set(this.KEY, list);
+
+    return await Cloud.mutate(cur => {
+      cur.deleted_builtin = cur.deleted_builtin.filter(n => n !== d.name);
+      cur.public_decks[docId] = cleanDeck;
+    });
+  },
+  async del(i){
+    const list = this.all();
+    const target = list[i];
+    if(!target) return;
+    list.splice(i, 1);
+    this.cache = list;
+    await BigStore.set(this.KEY, list);
+
+    const deletedSet = new Set(Store.get('qz.deleted.builtin', []));
+    deletedSet.add(target.name);
+    Store.set('qz.deleted.builtin', [...deletedSet]);
+
+    const docId = target.docId || ('pub_' + encodeURIComponent(target.name).replace(/%/g,'_').slice(0,60));
+    await Cloud.mutate(cur => {
+      if(!cur.deleted_builtin.includes(target.name)) cur.deleted_builtin.push(target.name);
+      delete cur.public_decks[docId];
+      Object.keys(cur.public_decks).forEach(k => {
+        if(cur.public_decks[k] && cur.public_decks[k].name === target.name) delete cur.public_decks[k];
+      });
+    });
+  }
+};
+
+function exportPublishedHtml(){
+  const list = PubDecks.all().map(d => ({ name: d.name, builtin: true, qs: d.qs }));
+  const currentPin = Tracker.getPin();
+  let src = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  src = src.replace(/const BUILTIN_PUB_DECKS = \[[\s\S]*?\];/, `const BUILTIN_PUB_DECKS = ${JSON.stringify(list, null, 2)};`);
+  src = src.replace(/const EMBEDDED_ADMIN_PIN = ".*?";/, `const EMBEDDED_ADMIN_PIN = ${JSON.stringify(currentPin)};`);
+  const blob = new Blob([src], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'index.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+$('#bExportHtml').onclick = () => {
+  exportPublishedHtml();
+  uiAlert('Đã xuất file index.html', 'Tệp index.html mới đã đóng gói sẵn danh sách bộ đề cộng đồng hiện tại cùng mã PIN cố định của bạn. Bạn chỉ cần tải đè file này lên GitHub Pages là mọi người dùng từ xa đều thấy ngay.');
+};
+
+const Decks={
+  KEY:'qz.decks',
+  cache:null,
+  async init(){
+    this.cache=await BigStore.get(this.KEY,[]);
+    return this.cache;
+  },
+  all(){return this.cache!==null?this.cache:Store.get(this.KEY,[])},
+  async save(){
+    const a=this.all().filter(d=>d.name!==deck.name);
+    a.unshift(JSON.parse(JSON.stringify(deck)));
+    this.cache=a;
+    await BigStore.set(this.KEY,a);
+  },
+  async del(i){
+    const a=this.all();
+    a.splice(i,1);
+    this.cache=a;
+    await BigStore.set(this.KEY,a);
+  }
+};
+const LB={
+  cloudList: null,
+  get:()=>Store.get('qz.lb',[]),
+  add(e){
+    const a=this.get();
+    a.push(e);
+    a.sort((x,y)=>y.score-x.score||x.time-y.time);
+    Store.set('qz.lb',a.slice(0,25));
+    const entryId = 'lb_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    Cloud.mutate(cur => { cur.leaderboard[entryId] = { ...e, ts: Date.now() }; });
+  },
+  html(){
+    const a = (this.cloudList && this.cloudList.length) ? this.cloudList : this.get();
+    const syncNote = Cloud.ready
+      ? '🟢 Bảng xếp hạng tổng đang đồng bộ trực tiếp theo thời gian thực trên mọi thiết bị.'
+      : 'Bảng xếp hạng lưu trên thiết bị này.';
+    return(a.length?'<table><tr><th>#</th><th>Tên</th><th>Điểm</th><th>Thời gian</th></tr>'+a.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(e.name)}</td><td><b>${e.score}</b></td><td>${e.time}s</td></tr>`).join('')+'</table>':'<p class="mut">Chưa có ai trên bảng.</p>')+`<p class="mut">${syncNote}</p>`;
+  }
+};
+
+/* ===== Mô-đun 4: Giao diện — trang chủ & rà soát danh sách cuộn + thanh số câu ===== */
+function renderPubDecks(){
+  const a = PubDecks.all();
+  $('#pubDecks').innerHTML = a.length ? a.map((d, i) => `
+    <div class="deck-item">
+      <div>
+        <b>📘 ${esc(d.name)}</b> <span class="deck-badge">${d.qs.length} câu</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm sec" data-pub-view="${i}">👁 Xem đề</button>
+        <button class="btn sm" data-pub-play="${i}">▶ Chơi ngay</button>
+      </div>
+    </div>
+  `).join('') : '<p class="mut">Chưa có bộ đề cộng đồng nào được đăng tải.</p>';
+}
+
+$('#pubDecks').addEventListener('click', e => {
+  const playIdx = e.target.dataset.pubPlay;
+  const viewIdx = e.target.dataset.pubView;
+  if(playIdx !== undefined){
+    const d = PubDecks.all()[+playIdx];
+    if(!d) return;
+    deck = JSON.parse(JSON.stringify(d));
+    show('rules');
+  }
+  if(viewIdx !== undefined){
+    const d = PubDecks.all()[+viewIdx];
+    if(!d) return;
+    deck = JSON.parse(JSON.stringify(d));
+    uploadTarget = 'personal';
+    openReview('<div class="msg info">Đang xem trước bộ đề cộng đồng. Bạn có thể bấm <b>Tiếp tục →</b> để vào chơi ngay.</div>');
+  }
+});
+
+const triggerAdminUpload = () => {
+  Tracker.openProtected(() => {
+    uploadTarget = 'public';
+    $('#file').click();
+  });
+};
+$('#bUploadPub').onclick = triggerAdminUpload;
+$('#bAdminUploadPub').onclick = triggerAdminUpload;
+
+function renderSaved(){
+  const a=Decks.all();
+  $('#saved').innerHTML=a.length?a.map((d,i)=>`<div class="deck-item"><span>📄 ${esc(d.name)} <span class="mut">(${d.qs.length} câu)</span></span><span><button class="btn sm" data-load="${i}">Mở</button><button class="btn sm sec" data-del="${i}">Xóa</button></span></div>`).join(''):'<p class="mut">Chưa có bộ đề cá nhân nào được lưu trên máy này.</p>';
+}
+let rcur=0;
+
+function renderNav(){
+ const n=deck.qs.length;
+ $('#rnav').innerHTML=n?`<div class="rrow"><button class="btn sm sec" data-go="-1" aria-label="Câu trước">↑ Câu trước</button><b>Đang xem: Câu ${rcur+1} / ${n}</b><button class="btn sm sec" data-go="1" aria-label="Câu sau">Câu sau ↓</button></div><div class="chips">${deck.qs.map((q,i)=>`<button class="cn${i===rcur?' on':''}${isWarn(q)&&!q.practice?' w':''}" data-i="${i}">${i+1}</button>`).join('')}</div>`:'<p class="mut">Chưa có câu nào. Bấm “Thêm câu” để nhập.</p>';
+ const ch=$('#rnav .chips'),on=$('#rnav .on');
+ if(ch&&on)ch.scrollTo({left:on.offsetLeft-ch.clientWidth/2+on.clientWidth/2,behavior:'smooth'});
+}
+
+function goR(i,scroll=true){
+ if(i<0||i>=deck.qs.length)return;
+ rcur=i;
+ $$('#rlist .q').forEach((c,k)=>c.classList.toggle('cur',k===i));
+ renderNav();
+ if(scroll){
+  const el=$$('#rlist .q')[i];
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+ }
+}
+
+$('#rnav').addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ goR(b.dataset.go?rcur+ +b.dataset.go:+b.dataset.i,true);
+});
+
+let scrollTick=false;
+addEventListener('scroll',()=>{
+ if($('#review').hidden||scrollTick)return;
+ scrollTick=true;
+ requestAnimationFrame(()=>{
+  const cards=$$('#rlist .q');
+  let best=rcur,minDist=Infinity;
+  cards.forEach((c,idx)=>{
+   const rect=c.getBoundingClientRect();
+   const dist=Math.abs(rect.top-135);
+   if(dist<minDist){minDist=dist;best=idx;}
+  });
+  if(best!==rcur){
+   rcur=best;
+   $$('#rlist .q').forEach((c,k)=>c.classList.toggle('cur',k===rcur));
+   renderNav();
+  }
+  scrollTick=false;
+ });
+},{passive:true});
+
+function openReview(msg){
+ rcur=0;
+ renderReview();
+ $('#rmsg').innerHTML=msg||'';
+ $('#reviewModeBadge').textContent = uploadTarget === 'public' ? '🔒 Đang chuẩn bị đăng Cộng đồng' : 'Chế độ cá nhân';
+ show('review');
+}
+
+function renderReview(){
+ $('#rlist').innerHTML=deck.qs.map((q,i)=>`<div class="card q ${isWarn(q)&&!q.practice?'warn':''}${i===rcur?' cur':''}" data-i="${i}">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+  <div><b>Câu ${i+1}</b>${isWarn(q)&&!q.practice?'<span class="tag">Cần kiểm tra</span>':''}</div>
+  <button class="btn sm sec" data-act="del">🗑 Xóa câu</button>
+ </div>
+ <textarea data-f="q" aria-label="Nội dung câu hỏi">${esc(q.q)}</textarea>
+ ${q.opts.map((o,j)=>`<div class="qo"><input type="radio" name="a${i}" data-f="ans" value="${j}" ${q.ans===j?'checked':''} aria-label="Đáp án đúng ${L[j]}"><b>${L[j]}</b><input data-f="o" data-j="${j}" value="${esc(o)}"></div>`).join('')}
+ <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
+  <button class="btn sm sec" data-act="addo">+ Lựa chọn</button>
+  <label class="mut"><input type="checkbox" data-f="practice" style="width:auto" ${q.practice?'checked':''}> Luyện tập (không tính điểm)</label>
+ </div>
+ <textarea data-f="exp" placeholder="Giải thích (nếu có)" style="margin-top:6px">${esc(q.exp)}</textarea></div>`).join('');
+ const w=deck.qs.filter(q=>isWarn(q)&&!q.practice).length;
+ $('#rsum').textContent=`Tổng cộng: ${deck.qs.length} câu${w?` · ${w} câu cần kiểm tra`:''}`;
+ renderNav();
+}
+
+$('#rlist').addEventListener('input',e=>{
+ const c=e.target.closest('.q');if(!c)return;
+ const idx=+c.dataset.i,q=deck.qs[idx],f=e.target.dataset.f;
+ if(f==='q')q.q=e.target.value;
+ else if(f==='exp')q.exp=e.target.value;
+ else if(f==='o')q.opts[+e.target.dataset.j]=e.target.value;
+ else if(f==='ans')q.ans=+e.target.value;
+ else if(f==='practice')q.practice=e.target.checked;
+ if(f==='ans'||f==='practice'){
+  const w=isWarn(q)&&!q.practice;
+  c.classList.toggle('warn',w);
+  const t=c.querySelector('.tag');if(!w&&t)t.remove();
+  const warnCount=deck.qs.filter(x=>isWarn(x)&&!x.practice).length;
+  $('#rsum').textContent=`Tổng cộng: ${deck.qs.length} câu${warnCount?` · ${warnCount} câu cần kiểm tra`:''}`;
+  renderNav();
+ }
+});
+
+$('#rlist').addEventListener('click',e=>{
+ const a=e.target.dataset.act;if(!a)return;
+ const i=+e.target.closest('.q').dataset.i;
+ if(a==='del'){deck.qs.splice(i,1);rcur=Math.max(0,Math.min(rcur,deck.qs.length-1))}
+ if(a==='addo'&&deck.qs[i].opts.length<6)deck.qs[i].opts.push('');
+ renderReview();
+});
+
+$('#bAdd').onclick=()=>{
+ deck.qs.push({q:'',opts:['','','',''],ans:-1,exp:'',practice:false});
+ rcur=deck.qs.length-1;
+ renderReview();
+ goR(rcur,true);
+};
+
+$('#bSave').onclick=async ()=>{if(!deck.name)deck.name='Bộ câu hỏi '+new Date().toLocaleDateString('vi-VN');await Decks.save();renderSaved();$('#rmsg').innerHTML='<div class="msg info">Đã lưu vào mục cá nhân trên trình duyệt này (không giới hạn số câu).</div>'};
+
+$('#bPublishDeck').onclick=()=>{
+ Tracker.openProtected(async ()=>{
+  deck.qs=deck.qs.filter(q=>q.q.trim()||q.opts.some(o=>o.trim()));
+  deck.qs.forEach(q=>q.opts=q.opts.filter(o=>o.trim()));
+  const ok=deck.qs.filter(q=>q.q.trim()&&q.opts.length>1);
+  if(!ok.length){$('#rmsg').innerHTML='<div class="msg">Cần ít nhất 1 câu có nội dung và 2 lựa chọn để đăng lên cộng đồng.</div>';return}
+  deck.qs=ok;
+  if(!deck.name)deck.name='Bộ đề cộng đồng '+new Date().toLocaleDateString('vi-VN');
+  $('#rmsg').innerHTML='<div class="msg info">⏳ Đang đồng bộ bộ đề lên đám mây cho tất cả người dùng...</div>';
+  const synced = await PubDecks.upsert(deck);
+  renderPubDecks();
+  if(synced){
+   $('#rmsg').innerHTML=`<div class="msg info">✅ Đã đồng bộ thành công <b>“${esc(deck.name)}”</b> (${deck.qs.length} câu) lên đám mây! Mọi người chơi trên các máy khác mở link web đều sẽ thấy ngay.</div>`;
+  } else {
+   $('#rmsg').innerHTML=`<div class="msg">⚠️ Đã lưu “${esc(deck.name)}” trên máy này nhưng trình duyệt đang chặn kết nối đám mây. Hãy vào <b>Quản lý → Xuất file web</b> để xuất file cập nhật lên GitHub.</div>`;
+  }
+ });
+};
+
+$('#bBack1').onclick=$('#bBack2').onclick=()=>{renderSaved();renderPubDecks();show('home')};
+$('#bBack3').onclick=$('#bHome').onclick=()=>{renderSaved();renderPubDecks();show('home')};
+$('#bNext').onclick=()=>{deck.qs=deck.qs.filter(q=>q.q.trim()||q.opts.some(o=>o.trim()));deck.qs.forEach(q=>q.opts=q.opts.filter(o=>o.trim()));
+ const ok=deck.qs.filter(q=>q.q.trim()&&q.opts.length>1);if(!ok.length){$('#rmsg').innerHTML='<div class="msg">Cần ít nhất 1 câu có nội dung và 2 lựa chọn.</div>';return}
+ deck.qs=ok;show('rules')};
+$('#bLb').onclick=()=>{$$('.lbbox').forEach(b=>b.innerHTML=LB.html());show('lb')};
+$('#saved').addEventListener('click',async e=>{const d=e.target.dataset;if(d.load!==undefined){deck=JSON.parse(JSON.stringify(Decks.all()[+d.load]));uploadTarget='personal';openReview()}if(d.del!==undefined){await Decks.del(+d.del);renderSaved()}});
+$('#name').value=Store.get('qz.name','');
+
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;const err=$('#err');err.hidden=true;$('#prog').hidden=false;$('#pbar').style.width='5%';$('#ptxt').textContent='Đang đọc “'+f.name+'”…';
+ try{
+  const{text,empty}=await Loader.read(f,p=>$('#pbar').style.width=(5+p*85)+'%');
+  $('#pbar').style.width='95%';$('#ptxt').textContent='Đang nhận diện câu hỏi & đáp án màu đỏ…';
+  const red=text.includes(RED_MARK),{qs,dropped,essay}=Parser.parse(text);deck={name:f.name.replace(/\.[^.]+$/,''),qs};
+  let msg='';
+  if(uploadTarget==='public')msg+=`<div class="msg info">🔒 Bạn đang tải đề với quyền <b>Quản trị viên</b>. Kiểm tra xong hãy bấm <b>🌐 Đăng lên cộng đồng (Admin)</b> ở thanh dưới cùng để công khai cho mọi người!</div>`;
+  if(empty.length)msg+=`<div class="msg">Trang ${empty.slice(0,12).join(', ')}${empty.length>12?'…':''} gần như không có chữ (có thể là bản scan). Hãy dùng nút “Thêm câu” để nhập lại nội dung các trang đó.</div>`;
+  if(red&&qs.some(q=>q.ans>=0))msg+=`<div class="msg info">🔴 Đã tự động nhận diện đáp án tô màu đỏ: <b>${qs.filter(q=>q.ans>=0).length}/${qs.length}</b> câu. Hãy kiểm tra nhanh các câu có viền đỏ nếu còn sót.</div>`;
+  if(essay||dropped)msg+=`<div class="msg info">Đã tự động bỏ ${essay?'phần tự luận':''}${essay&&dropped?' và ':''}${dropped?dropped+' câu không có lựa chọn A/B/C/D':''}. Chỉ giữ lại câu trắc nghiệm.</div>`;
+  if(!qs.length)msg+='<div class="msg">Chưa nhận ra câu hỏi nào. Tài liệu cần có dạng “Câu 1.” kèm lựa chọn “A. B. C. D.”. Bạn có thể nhập tay bằng nút “Thêm câu”.</div>';
+  $('#prog').hidden=true;openReview(msg);
+ }catch(x){$('#prog').hidden=true;err.hidden=false;
+  err.textContent=x.message==='type'?'Định dạng này chưa được hỗ trợ. Hãy chọn PDF, DOCX hoặc TXT.':x.message==='lib'?'Không tải được thư viện đọc tệp (cần mạng để tải từ cdnjs).':'Không đọc được tệp này (có thể bị lỗi hoặc có mật khẩu).'}
+ e.target.value='';
+};
+
+/* ===== Mô-đun 5: Gacha ===== */
+const RAR=[{n:'Thường',c:'#8a94a6'},{n:'Hiếm',c:'#3b82f6'},{n:'Sử thi',c:'#a855f7'},{n:'Huyền thoại',c:'#f59e0b'}];
+const ITEMS=[
+{r:0,e:'💰',n:'Túi điểm nhỏ',d:'+30 điểm ngay',p:35,f:g=>g.score+=30},
+{r:0,e:'⏳',n:'Đồng hồ cát',d:'+5 giây cho câu kế tiếp (tối đa +10 giây)',p:25,f:g=>g.bonusT=Math.min(10,g.bonusT+5)},
+{r:1,e:'✖️',n:'Nhân đôi',d:'×2 điểm câu kế tiếp nếu đúng',p:18,f:g=>g.mult=Math.max(g.mult,2)},
+{r:1,e:'🪙',n:'Rương vàng',d:'+80 điểm ngay',p:10,f:g=>g.score+=80},
+{r:2,e:'🛡️',n:'Khiên thần',d:'Chặn 1 lần bị trừ điểm (tối đa 1)',p:8,f:g=>g.shield=1},
+{r:3,e:'🌟',n:'Ngôi sao huyền thoại',d:'×3 điểm câu kế tiếp nếu đúng',p:4,f:g=>g.mult=3}];
+$('#gtab').innerHTML=ITEMS.map(i=>`<tr><td style="color:${RAR[i.r].c};font-weight:700">${RAR[i.r].n}</td><td>${i.e} ${i.n}</td><td>${i.d}</td><td>${i.p}%</td></tr>`).join('');
+function gacha(done){
+ const ov=$('#gacha'),box=$('#gbox');ov.hidden=false;box.style.setProperty('--rc','var(--bd)');
+ box.innerHTML='<div class="gift" aria-hidden="true">🎁</div><h2>Đang mở quà…</h2>';beep([440,520,620]);
+ setTimeout(()=>{let r=Math.random()*100,it=ITEMS[0];for(const i of ITEMS){if((r-=i.p)<0){it=i;break}}
+  it.f(G);box.style.setProperty('--rc',RAR[it.r].c);beep(it.r>1?[660,880,1100,1320]:[660,880]);
+  box.innerHTML=`<div class="spark" aria-hidden="true">✨✨✨</div><div class="pop" style="font-size:4rem">${it.e}</div><h2>${it.n}</h2><b style="color:${RAR[it.r].c}">${RAR[it.r].n}</b><p>${it.d}</p><button class="btn" id="gget">Nhận!</button>`;
+  $('#gget').focus();$('#gget').onclick=()=>{ov.hidden=true;done()};hud()},RM?200:1500)}
+
+/* ===== Mô-đun 6: Trò chơi ===== */
+const REVIEW_BATCH = 7;
+let G=null,timer=null;
+$('#bStart').onclick=()=>{
+  const n=$('#name').value.trim();
+  if(!n){
+    uiAlert('Thiếu tên người chơi', 'Hãy nhập tên hoặc biệt danh ở trang chủ trước khi bắt đầu nhé!', () => {
+      show('home');
+      $('#name').focus();
+    });
+    return;
+  }
+  Store.set('qz.name',n);
+  start();
+};
+$('#bAgain').onclick=()=>start();
+
+function start(){
+ const so=$('#shO').checked;
+ let qs=deck.qs.filter(q=>q.q&&q.opts.length>1).map((q,idx)=>{
+  let o=q.opts.map((t,j)=>({t,ok:j===q.ans}));
+  if(so)o=shuf(o);
+  return{id:idx,q:q.q,o,exp:q.exp,prac:q.practice||q.ans<0};
+ });
+ if($('#shQ').checked)qs=shuf(qs);
+ const playerName = $('#name').value.trim();
+ const sessionId = Tracker.startSession(playerName, deck.name, qs.length);
+
+ G={
+  qs,i:0,score:0,ok:0,sc:0,n:0,
+  mult:1,shield:0,bonusT:0,pulls:0,
+  sec:+$('#sec').value,t0:Date.now(),name:playerName,
+  sessionId, finished:false,
+  wrongBatch:[], retryQueue:[], curRetry:null, retryDone:0, retryTotal:0
+ };
+ $('#who').textContent='🎮 '+G.name;
+ syncBgmBtn();
+ show('game');
+ BGM.start();
+ ask();
+}
+
+function hud(){
+ const to=G.score,from=G.shown||0,t0=performance.now(),el=$('#hScore');G.shown=to;
+ const step=t=>{const k=RM?1:Math.min(1,(t-t0)/600);el.textContent='🏆 '+Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+ $('#hOk').textContent='✔ '+G.ok+'/'+G.sc;
+ if(G.curRetry){
+  $('#hRetry').hidden=false;
+  $('#hRetry').textContent=`🔁 Ôn lại câu sai (còn ${G.retryQueue.length+1} câu)`;
+  $('#qpill').textContent=`🔁 Ôn tập câu sai`;
+ }else{
+  $('#hRetry').hidden=true;
+  $('#qpill').textContent=`${Math.min(G.i+1,G.qs.length)} / ${G.qs.length}`;
+ }
+ $('#hBuff').innerHTML=(G.mult>1?`<span class="chip">✖️${G.mult}</span>`:'')+(G.shield?'<span class="chip">🛡️</span>':'')+(G.bonusT?`<span class="chip">⏳+${G.bonusT}s</span>`:'');
+}
+
+function ask(){
+ const q = G.curRetry ? G.curRetry : G.qs[G.i];
+ G.sel=-1;G.lock=false;G.busy=false;$('#stage').classList.remove('out');
+ G.total=G.sec+G.bonusT;G.bonusT=0;G.dl=Date.now()+G.total*1000;
+ $('#gq').textContent=q.q;
+ $('#gopts').innerHTML=q.o.map((o,j)=>`<button class="tile" data-j="${j}" style="--d:${j}"><span class="n">${j+1}</span><span>${esc(o.t)}</span></button>`).join('');
+ $('#gfb').hidden=true;$('#gnext').hidden=true;hud();
+ clearInterval(timer);timer=setInterval(tick,200);tick();
+}
+
+function tick(){
+ const left=Math.max(0,(G.dl-Date.now())/1000);
+ $('#tbar').style.width=(left/G.total*100)+'%';
+ $('#tbar').style.background=left<5?'#ff5a5f':'#35d49a';
+ $('#ttxt').textContent='⏱ '+Math.ceil(left);
+ if(left<=0)judge(true);
+}
+
+function pick(j){if(G.lock)return;G.sel=j;judge(false)}
+$('#gopts').addEventListener('click',e=>{const b=e.target.closest('.tile');if(b)pick(+b.dataset.j)});
+addEventListener('keydown',e=>{
+ if($('#game').hidden||!$('#gacha').hidden||!$('#modalOv').hidden||e.target.matches('input,textarea'))return;
+ const q=G.curRetry||G.qs[G.i];
+ if(e.key==='Enter'){e.preventDefault();if(!$('#gnext').hidden)$('#gnext').click()}
+ else if(/^[1-6]$/.test(e.key)&&+e.key<=q.o.length)pick(+e.key-1);
+});
+
+$('#gexit').onclick=e=>{
+ const b=e.currentTarget;
+ if(b.dataset.arm){
+  clearInterval(timer);clearTimeout(G.adv);BGM.stop();
+  G.busy=true;G.lock=true;G.finished=true;
+  Tracker.endSession(G.sessionId, 'incomplete');
+  b.dataset.arm='';b.textContent='✕ Thoát';
+  renderSaved();renderPubDecks();show('home');
+ }else{
+  b.dataset.arm='1';b.textContent='Bấm lại để thoát';
+  setTimeout(()=>{if(b){b.dataset.arm='';b.textContent='✕ Thoát'}},3000);
+ }
+};
+
+function judge(timeout){
+ if(G.lock)return;G.lock=true;clearInterval(timer);
+ const isRetry = !!G.curRetry;
+ const q = isRetry ? G.curRetry : G.qs[G.i];
+ const left=Math.max(0,(G.dl-Date.now())/1000),fb=$('#gfb');let html='';
+
+ if(isRetry){
+  const good=!timeout&&q.o[G.sel]&&q.o[G.sel].ok;
+  if(good){
+   G.score+=50;G.retryDone++;
+   html='🎯 Chuẩn rồi! Bạn đã nhớ được câu này (+50 điểm ôn tập).';
+   beep([660,880]);
+  }else{
+   const ans=q.o.findIndex(o=>o.ok);
+   html=(timeout?'⏰ Hết giờ! ':'❌ Vẫn nhầm rồi! ')+`Đáp án đúng là <b>${L[ans]}</b>. Hệ thống sẽ hỏi lại câu này lần nữa nhé!`;
+   G.retryQueue.push(q);
+   beep([260,200]);
+  }
+ }else{
+  G.n++;
+  if(q.prac){html='📝 Câu luyện tập: tài liệu chưa nêu đáp án nên không tính điểm.';beep([500])}
+  else{
+   G.sc++;
+   const good=!timeout&&q.o[G.sel]&&q.o[G.sel].ok;
+   if(good){
+    const base=100+Math.round(50*left/G.total),pts=base*G.mult;G.score+=pts;G.ok++;
+    html=`✅ Chính xác! +${pts} điểm${G.mult>1?` (×${G.mult})`:''}${base>140?' ⚡ Siêu nhanh!':''}`;
+    G.mult=1;beep([660,880]);
+   }else{
+    const ans=q.o.findIndex(o=>o.ok);
+    html=(timeout?'⏰ Hết giờ! ':'❌ Chưa đúng. ')+`Đáp án đúng: <b>${L[ans]}</b>. `;
+    if(G.shield){G.shield=0;html+='🛡️ Khiên đã chặn việc trừ điểm!'}
+    else{G.score=Math.max(0,G.score-20);html+='−20 điểm.'}
+    if(!G.wrongBatch.some(x=>x.id===q.id)){
+     G.wrongBatch.push(q);
+     G.retryTotal++;
+    }
+    html+=' <br><small>📌 Câu này đã được lưu để ôn lại sau vài câu nữa.</small>';
+    beep([260,200]);
+   }
+  }
+ }
+
+ Tracker.updateSession(G.sessionId, {
+  answered: G.n,
+  correct: G.ok,
+  score: G.score
+ });
+
+ $$('#gopts .tile').forEach((b,j)=>{b.disabled=true;b.classList.remove('sel');const n=b.querySelector('.n');
+  if(q.prac)b.classList.toggle('dim',j!==G.sel);
+  else if(q.o[j].ok){b.classList.add('ok');n.textContent='✓'}
+  else if(j===G.sel){b.classList.add('bad');n.textContent='✗'}
+  else b.classList.add('dim')});
+ if(q.exp)html+=`<br><small>💡 ${esc(q.exp)}</small>`;
+ fb.innerHTML=html;fb.hidden=false;
+ if(q.exp){$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →'}
+ clearTimeout(G.adv);G.adv=setTimeout(next,RM?900:q.exp?3200:1100);hud();
+}
+
+function next(){
+ if(G.busy||!G.lock)return;G.busy=true;clearTimeout(G.adv);
+ $('#stage').classList.add('out');
+ setTimeout(()=>{
+  if(G.retryQueue.length>0){
+   G.curRetry = G.retryQueue.shift();
+   if($('#shO').checked) G.curRetry = {...G.curRetry, o: shuf(G.curRetry.o)};
+   ask();
+   return;
+  }
+
+  if(G.curRetry){
+   G.curRetry = null;
+   G.i++;
+   if(G.i>=G.qs.length){finish();return}
+   if(G.n>0 && G.n%5===0 && G.pulls<4){G.pulls++;gacha(ask)}else ask();
+   return;
+  }
+
+  const reachedBatch = (G.n % REVIEW_BATCH === 0);
+  const reachedEnd = (G.i >= G.qs.length - 1);
+
+  if((reachedBatch || reachedEnd) && G.wrongBatch.length > 0){
+   G.retryQueue = [...G.wrongBatch];
+   G.wrongBatch = [];
+   G.curRetry = G.retryQueue.shift();
+   if($('#shO').checked) G.curRetry = {...G.curRetry, o: shuf(G.curRetry.o)};
+   beep([523,659,784]);
+   ask();
+   return;
+  }
+
+  if(reachedEnd){finish();return}
+
+  G.i++;
+  if(G.n%5===0&&G.pulls<4){G.pulls++;gacha(ask)}else ask();
+ },RM?0:300);
+}
+$('#gnext').onclick=next;
+
+function finish(){
+ BGM.stop();
+ G.finished = true;
+ Tracker.updateSession(G.sessionId, { answered: G.n, correct: G.ok, score: G.score });
+ Tracker.endSession(G.sessionId, 'completed');
+
+ const time=Math.round((Date.now()-G.t0)/1000),acc=G.sc?G.ok/G.sc:0;
+ LB.add({name:G.name,score:G.score,time});
+ const[em,rk]=acc>=.9?['🏆','Xuất sắc! Bạn nắm bài rất chắc.']:acc>=.7?['🎉','Rất tốt! Chỉ cần ôn thêm vài chỗ nữa.']:acc>=.5?['👍','Khá ổn! Hãy xem lại các câu sai và chơi lại nhé.']:['💪','Cố lên! Ôn lại đề cương rồi thử lại, bạn sẽ tiến bộ nhanh.'];
+ $('#rEmo').textContent=em;$('#rTitle').textContent=`${G.name}: ${G.score} điểm`;$('#rRemark').textContent=rk;
+ $('#rStats').innerHTML=`<p>Đúng lượt đầu: <b>${G.ok}/${G.sc}</b> câu${G.retryTotal?` · Đã ôn lại: <b>${G.retryDone}/${G.retryTotal}</b> câu sai`:''} · Thời gian <b>${time}s</b></p>`;
+ $$('.lbbox').forEach(b=>b.innerHTML=LB.html());beep([523,659,784,1047]);show('result');
+}
+
+(async function boot(){
+ await Promise.all([PubDecks.init(), Decks.init()]);
+ renderSaved();
+ renderPubDecks();
+ Tracker.updateBadge();
+ await Cloud.init();
+ if(new URLSearchParams(location.search).get('admin') === '1'){
+  Tracker.openProtected();
+ }
+})();
+</script></body></html>
