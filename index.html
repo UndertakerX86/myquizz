@@ -173,6 +173,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
     <p class="mut" style="margin:4px 0 0">Quyền quản trị được xác thực bằng tài khoản Supabase; cơ sở dữ liệu chỉ cho UUID quản trị sửa bộ đề.</p>
    </div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn sm sec" id="bRefreshAdmin">↻ Cập nhật</button>
     <button class="btn sm sec" id="bChangePin">🔑 Đổi mật khẩu</button>
     <button class="btn sm sec" id="bSimPlayer">🤖 Mô phỏng người chơi</button>
     <button class="btn sm" id="bBackAdmin">← Trang chủ</button>
@@ -200,7 +201,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
  <div class="card">
   <div class="row" style="margin-bottom:10px">
    <h2 style="margin:0">🟢 Đang chơi trực tiếp (Live)</h2>
-   <span class="live-badge"><i class="dot-live"></i> Cập nhật thời gian thực</span>
+   <span class="live-badge"><i class="dot-live"></i> Tự làm mới mỗi 5 giây · quá 5 phút không trả lời sẽ chuyển sang chưa hoàn thành</span>
   </div>
   <div id="liveList" class="live-grid"></div>
  </div>
@@ -383,8 +384,7 @@ const Supa = {
     ]);
     const latest=new Map();
     for(const row of (events||[])) if(!latest.has(row.session_id)) latest.set(row.session_id,row);
-    const live=[...latest.values()].filter(row=>row.data?.status!=='ended');
-    return {live,history:history||[]};
+    return {live:[...latest.values()],history:history||[]};
   },
   async clearHistory(){
     await this.api('quiz_play_history?id=not.is.null',{method:'DELETE',admin:true,prefer:'return=minimal'});
@@ -532,7 +532,6 @@ const Cloud = {
   startPolling(){
     if(this.pollTimer) clearInterval(this.pollTimer);
     this.pollTimer = setInterval(async () => {
-      if(!$('#admin').hidden && await Supa.getSession()) Tracker.renderAdmin();
       const data = await this.getState();
       if(data) await this.applyState(data);
     }, 5000);
@@ -661,6 +660,9 @@ const Tracker = {
   simTimer: null,
   cloudActive: {},
   cloudHist: [],
+  expiringSessions: new Set(),
+  idleTimer: null,
+  idleSessionId: null,
 
   getPin(){
     return Store.get(this.PIN_KEY, '') || EMBEDDED_ADMIN_PIN || '';
@@ -720,13 +722,19 @@ const Tracker = {
     };
   },
 
+  resetIdleTimer(id){
+    clearTimeout(this.idleTimer);
+    this.idleSessionId=id;
+    this.idleTimer=setTimeout(()=>this.endSession(id,'incomplete'),5*60*1000);
+  },
+
   getActive(){
     const local = Store.get(this.KEY_ACTIVE, {});
     const merged = { ...local, ...this.cloudActive };
     const now = Date.now();
     let changed = false;
     Object.keys(merged).forEach(id => {
-      if(now - (merged[id].updatedAt || merged[id].startedAt) > 15 * 60 * 1000){
+      if(now - (merged[id].updatedAt || merged[id].startedAt) > 5 * 60 * 1000){
         delete merged[id];
         changed = true;
       }
@@ -779,6 +787,7 @@ const Tracker = {
     };
     active[id] = sessData;
     this.saveActive(active);
+    this.resetIdleTimer(id);
     Supa.saveLive(sessData).catch(e=>console.warn('Không lưu được phiên chơi:',e.message));
     return id;
   },
@@ -790,6 +799,7 @@ const Tracker = {
     Object.assign(active[id], patch, { updatedAt: Date.now() });
     const snap = { ...active[id] };
     this.saveActive(active);
+    this.resetIdleTimer(id);
     Supa.saveLive(snap).catch(e=>console.warn('Không cập nhật được phiên chơi:',e.message));
   },
 
@@ -800,6 +810,7 @@ const Tracker = {
     if(!s) return;
     delete active[id];
     delete this.cloudActive[id];
+    if(this.idleSessionId===id){clearTimeout(this.idleTimer);this.idleTimer=null;this.idleSessionId=null;}
     this.saveActive(active);
     Supa.saveLive({...s,status:'ended',updatedAt:Date.now()}).catch(e=>console.warn('Không đóng được phiên chơi:',e.message));
     const endedAt = Date.now();
@@ -829,10 +840,27 @@ const Tracker = {
   },
 
   async renderAdmin(){
+    let remoteOk=false;
     try{
       const tracking=await Supa.getTracking();
-      this.cloudActive=Object.fromEntries(tracking.live.map(r=>[r.session_id,{...r.data,id:r.session_id,updatedAt:Date.parse(r.updated_at)||r.data.updatedAt||Date.now()}]));
-      this.cloudHist=tracking.history.map(r=>({...r.data,id:r.id}));
+      remoteOk=true;
+      const now=Date.now(),idleLimit=5*60*1000,liveRows=tracking.live.filter(r=>r.data?.status!=='ended');
+      const timedOut=[];
+      for(const row of liveRows){
+        const last=Date.parse(row.updated_at)||row.data.updatedAt||row.data.startedAt||now;
+        if(now-last<=idleLimit||this.expiringSessions.has(row.session_id))continue;
+        this.expiringSessions.add(row.session_id);
+        const data=row.data,record={...data,status:'incomplete',endedAt:now,duration:Math.max(1,Math.round((now-(data.startedAt||last))/1000))};
+        try{
+          await Supa.saveLive({...data,status:'ended',updatedAt:now});
+          try{await Supa.saveHistory(record);}catch(e){console.warn('Lịch sử phiên đã được ghi trước đó hoặc chưa lưu được:',e.message);}
+          timedOut.push(record);
+        }catch(e){console.warn('Không thể kết thúc phiên đã không hoạt động:',e.message);}
+        finally{this.expiringSessions.delete(row.session_id);}
+      }
+      const activeRows=liveRows.filter(r=>now-(Date.parse(r.updated_at)||r.data.updatedAt||r.data.startedAt||now)<=idleLimit);
+      this.cloudActive=Object.fromEntries(activeRows.map(r=>[r.session_id,{...r.data,id:r.session_id,updatedAt:Date.parse(r.updated_at)||r.data.updatedAt||Date.now()}]));
+      this.cloudHist=[...timedOut,...tracking.history.map(r=>({...r.data,id:r.id}))];
       this.updateBadge();
     }catch(e){console.warn('Không tải được theo dõi từ Supabase:',e.message);}
     const activeMap = this.getActive();
@@ -916,6 +944,7 @@ const Tracker = {
         </tr>`;
       }).join('')}
     </table>` : '<p class="mut">Chưa có dữ liệu lịch sử phù hợp.</p>';
+    return remoteOk;
   },
 
   simulate(){
@@ -981,6 +1010,12 @@ $('#bAdminHome').onclick = () => Tracker.openProtected();
 $('#bBackAdmin').onclick = () => { renderSaved(); renderPubDecks(); show('home'); };
 $('#bChangePin').onclick = () => Tracker.changePin();
 $('#bSimPlayer').onclick = () => Tracker.simulate();
+$('#bRefreshAdmin').onclick = async e => {
+ const b=e.currentTarget;b.disabled=true;b.textContent='↻ Đang cập nhật…';
+ const ok=await Tracker.renderAdmin();
+ b.disabled=false;b.textContent=ok?'✓ Đã cập nhật':'⚠ Thử lại';
+ setTimeout(()=>{if(b.isConnected)b.textContent='↻ Cập nhật';},1800);
+};
 $('#fSearch').oninput = () => Tracker.renderAdmin();
 $('#fStatus').onchange = () => Tracker.renderAdmin();
 $('#bClearHist').onclick = () => {
@@ -1735,6 +1770,10 @@ function finish(){
   await Cloud.init();
   await PubDecks.init();
   renderPubDecks();
+  // Admin monitoring refresh is independent of the legacy cloud connection.
+  setInterval(async()=>{
+   if(!$('#admin').hidden && await Supa.getSession()) await Tracker.renderAdmin();
+  },5000);
   if(new URLSearchParams(location.search).get('admin') === '1'){
    Tracker.openProtected();
   }
