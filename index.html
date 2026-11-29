@@ -309,98 +309,124 @@ const Store={
 
 /* ===== Kết nối Đồng Bộ Đám Mây REST Thời Gian Thực (Chạy độc lập 100% trên GitHub Pages) ===== */
 const Cloud = {
-  /* Máy chủ Realtime Database công khai dành riêng cho đồng bộ phòng thi & bộ đề */
-  endpoint: "https://quiz-decuong-public-default-rtdb.asia-southeast1.firebasedatabase.app",
-  room: "myquizz_global_v1",
+  /* Dịch vụ lưu trữ JSON REST mở hỗ trợ CORS trực tiếp từ GitHub Pages */
+  blobId: "1312498271059214336",
+  endpoint: "https://jsonblob.com/api/jsonBlob",
   ready: false,
   pollTimer: null,
+  lastHash: "",
 
-  url(path){
-    return `${this.endpoint}/${this.room}/${path}.json`;
+  url(){
+    return `${this.endpoint}/${this.blobId}`;
   },
 
-  async req(path, method = 'GET', body = null){
+  async getState(){
     try {
-      const opt = { method, headers: { 'Content-Type': 'application/json' } };
-      if(body !== null) opt.body = JSON.stringify(body);
-      const res = await fetch(this.url(path), opt);
+      const res = await fetch(this.url(), {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      });
       if(!res.ok) return null;
       this.ready = true;
-      return await res.json();
+      const data = await res.json();
+      return (data && typeof data === 'object') ? data : {};
     } catch(e) {
       return null;
     }
   },
 
+  async mutate(fn){
+    const cur = (await this.getState()) || { public_decks: {}, leaderboard: {}, live_sessions: {}, play_history: {} };
+    if(!cur.public_decks) cur.public_decks = {};
+    if(!cur.leaderboard) cur.leaderboard = {};
+    if(!cur.live_sessions) cur.live_sessions = {};
+    if(!cur.play_history) cur.play_history = {};
+    fn(cur);
+    try {
+      const res = await fetch(this.url(), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(cur)
+      });
+      this.ready = res.ok;
+      return res.ok;
+    } catch(e) {
+      return false;
+    }
+  },
+
   async init(){
-    const ping = await this.req('ping', 'PUT', { t: Date.now() });
-    this.ready = ping !== null;
+    const st = await this.getState();
+    this.ready = st !== null;
     if(this.ready){
+      await this.applyState(st);
       this.startPolling();
     }
     return this.ready;
   },
 
+  async applyState(data){
+    if(!data) return;
+
+    /* 1. Đồng bộ Bộ đề cộng đồng */
+    const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));
+    const map = new Map();
+    builtin.forEach(d => map.set(d.name, d));
+    if(data.public_decks && typeof data.public_decks === 'object'){
+      Object.entries(data.public_decks).forEach(([docId, d]) => {
+        if(d && d.name && Array.isArray(d.qs)){
+          map.set(d.name, { ...d, docId, builtin: false });
+        }
+      });
+    }
+    const nextList = [...map.values()];
+    if(JSON.stringify(nextList) !== JSON.stringify(PubDecks.cache)){
+      PubDecks.cache = nextList;
+      await BigStore.set(PubDecks.KEY, nextList);
+      renderPubDecks();
+      if(!$('#admin').hidden) Tracker.renderAdmin();
+    }
+
+    /* 2. Đồng bộ Bảng xếp hạng thời gian thực */
+    if(data.leaderboard && typeof data.leaderboard === 'object'){
+      const arr = Object.values(data.leaderboard).filter(Boolean);
+      arr.sort((x,y) => (y.score||0) - (x.score||0) || (x.time||0) - (y.time||0));
+      LB.cloudList = arr.slice(0, 25);
+      $$('.lbbox').forEach(b => b.innerHTML = LB.html());
+    }
+
+    /* 3. Đồng bộ Người đang chơi trực tiếp & Lịch sử */
+    if(data.live_sessions && typeof data.live_sessions === 'object'){
+      const sMap = {}, now = Date.now();
+      Object.entries(data.live_sessions).forEach(([id, val]) => {
+        if(val && now - (val.updatedAt || val.startedAt || 0) < 15 * 60 * 1000){
+          sMap[id] = { id, ...val };
+        }
+      });
+      Tracker.cloudActive = sMap;
+    } else {
+      Tracker.cloudActive = {};
+    }
+
+    if(data.play_history && typeof data.play_history === 'object'){
+      const arr = Object.entries(data.play_history)
+        .map(([id, val]) => val ? ({ id, ...val }) : null)
+        .filter(Boolean);
+      arr.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
+      Tracker.cloudHist = arr.slice(0, 200);
+    }
+
+    Tracker.updateBadge();
+    if(!$('#admin').hidden) Tracker.renderAdmin();
+  },
+
   startPolling(){
     if(this.pollTimer) clearInterval(this.pollTimer);
-    const syncAll = async () => {
-      const data = await this.req('');
-      if(!data) return;
-
-      /* 1. Đồng bộ Bộ đề cộng đồng */
-      if(data.public_decks){
-        const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));
-        const map = new Map();
-        builtin.forEach(d => map.set(d.name, d));
-        Object.entries(data.public_decks).forEach(([docId, d]) => {
-          if(d && d.name && Array.isArray(d.qs)){
-            map.set(d.name, { ...d, docId, builtin: false });
-          }
-        });
-        const nextList = [...map.values()];
-        if(JSON.stringify(nextList) !== JSON.stringify(PubDecks.cache)){
-          PubDecks.cache = nextList;
-          await BigStore.set(PubDecks.KEY, nextList);
-          renderPubDecks();
-          if(!$('#admin').hidden) Tracker.renderAdmin();
-        }
-      }
-
-      /* 2. Đồng bộ Bảng xếp hạng thời gian thực */
-      if(data.leaderboard){
-        const arr = Object.values(data.leaderboard).filter(Boolean);
-        arr.sort((x,y) => (y.score||0) - (x.score||0) || (x.time||0) - (y.time||0));
-        LB.cloudList = arr.slice(0, 25);
-        $$('.lbbox').forEach(b => b.innerHTML = LB.html());
-      }
-
-      /* 3. Đồng bộ Người đang chơi trực tiếp & Lịch sử */
-      if(data.live_sessions){
-        const map = {}, now = Date.now();
-        Object.entries(data.live_sessions).forEach(([id, val]) => {
-          if(val && now - (val.updatedAt || val.startedAt || 0) < 15 * 60 * 1000){
-            map[id] = { id, ...val };
-          }
-        });
-        Tracker.cloudActive = map;
-      } else {
-        Tracker.cloudActive = {};
-      }
-
-      if(data.play_history){
-        const arr = Object.entries(data.play_history)
-          .map(([id, val]) => val ? ({ id, ...val }) : null)
-          .filter(Boolean);
-        arr.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
-        Tracker.cloudHist = arr.slice(0, 200);
-      }
-
-      Tracker.updateBadge();
-      if(!$('#admin').hidden) Tracker.renderAdmin();
-    };
-
-    syncAll();
-    this.pollTimer = setInterval(syncAll, 3000);
+    this.pollTimer = setInterval(async () => {
+      const data = await this.getState();
+      if(data) await this.applyState(data);
+    }, 3500);
   }
 };
 
@@ -660,7 +686,65 @@ const Tracker = {
     const hist = Store.get(this.KEY_HIST, []).filter(x => x.id !== entry.id);
     hist.unshift(entry);
     Store.set(this.KEY_HIST, hist.slice(0, 200));
-    await Cloud.req(`play_history/${entry.id}`, 'PUT', entry);
+    await Cloud.mutate(st => { st.play_history[entry.id] = entry; });
+  },
+
+  broadcast(){
+    this.updateBadge();
+    if(this.chan) this.chan.postMessage({type:'sync'});
+    if(!$('#admin').hidden) this.renderAdmin();
+  },
+
+  async startSession(playerName, deckName, totalQs){
+    const id = 'ses_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const ses = {
+      id,
+      name: playerName,
+      deck: deckName || 'Đề cương tùy chỉnh',
+      total: totalQs,
+      answered: 0,
+      correct: 0,
+      score: 0,
+      status: 'playing',
+      startedAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    this.currentSession = ses;
+    const map = Store.get(this.KEY_ACTIVE, {});
+    map[id] = ses;
+    Store.set(this.KEY_ACTIVE, map);
+    this.broadcast();
+    await Cloud.mutate(st => { st.live_sessions[id] = ses; });
+  },
+
+  async updateSession(answered, correct, score){
+    if(!this.currentSession) return;
+    this.currentSession.answered = answered;
+    this.currentSession.correct = correct;
+    this.currentSession.score = score;
+    this.currentSession.updatedAt = Date.now();
+    const map = Store.get(this.KEY_ACTIVE, {});
+    map[this.currentSession.id] = this.currentSession;
+    Store.set(this.KEY_ACTIVE, map);
+    this.broadcast();
+    await Cloud.mutate(st => { st.live_sessions[this.currentSession.id] = this.currentSession; });
+  },
+
+  async endSession(status){
+    if(!this.currentSession) return;
+    const ses = {
+      ...this.currentSession,
+      status,
+      endedAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    const map = Store.get(this.KEY_ACTIVE, {});
+    delete map[ses.id];
+    Store.set(this.KEY_ACTIVE, map);
+    this.currentSession = null;
+    await this.pushHistory(ses);
+    this.broadcast();
+    await Cloud.mutate(st => { delete st.live_sessions[ses.id]; });
   },
 
   broadcast(){
@@ -896,7 +980,7 @@ $('#bClearHist').onclick = () => {
   uiConfirm('Xóa toàn bộ lịch sử?', 'Hành động này sẽ xóa danh sách lịch sử tham gia.', async () => {
     Store.set(Tracker.KEY_HIST, []);
     Tracker.cloudHist = [];
-    await Cloud.req('play_history', 'DELETE');
+    await Cloud.mutate(st => { st.play_history = {}; });
     Tracker.renderAdmin();
   });
 };
@@ -1181,11 +1265,11 @@ const PubDecks={
       this.cache = builtin;
     }
 
-    const remote = await Cloud.req('public_decks');
-    if(remote && typeof remote === 'object'){
+    const remote = await Cloud.getState();
+    if(remote && remote.public_decks && typeof remote.public_decks === 'object'){
       const map = new Map();
       builtin.forEach(d => map.set(d.name, d));
-      Object.entries(remote).forEach(([docId, d]) => {
+      Object.entries(remote.public_decks).forEach(([docId, d]) => {
         if(d && d.name && Array.isArray(d.qs)){
           map.set(d.name, {...d, docId, builtin: false});
         }
@@ -1206,7 +1290,7 @@ const PubDecks={
     list.unshift(payload);
     this.cache=list;
     await BigStore.set(this.KEY,list);
-    await Cloud.req(`public_decks/${docId}`, 'PUT', payload);
+    return await Cloud.mutate(st => { st.public_decks[docId] = payload; });
   },
   async del(i){
     const list=this.all();
@@ -1216,7 +1300,7 @@ const PubDecks={
     await BigStore.set(this.KEY,list);
     if(target){
       const docId = target.docId || ('deck_' + encodeURIComponent(target.name).replace(/%/g,'_').slice(0,80));
-      await Cloud.req(`public_decks/${docId}`, 'DELETE');
+      await Cloud.mutate(st => { delete st.public_decks[docId]; });
     }
   }
 };
@@ -1246,9 +1330,9 @@ const Decks={
 const LB={
   cloudList: null,
   async init(){
-    const remote = await Cloud.req('leaderboard');
-    if(remote && typeof remote === 'object'){
-      const arr = Object.values(remote).filter(Boolean);
+    const remote = await Cloud.getState();
+    if(remote && remote.leaderboard && typeof remote.leaderboard === 'object'){
+      const arr = Object.values(remote.leaderboard).filter(Boolean);
       arr.sort((x,y) => (y.score||0) - (x.score||0) || (x.time||0) - (y.time||0));
       this.cloudList = arr.slice(0, 25);
     }
@@ -1260,7 +1344,7 @@ const LB={
     a.push(entry);
     a.sort((x,y)=>y.score-x.score||x.time-y.time);
     Store.set('qz.lb',a.slice(0,25));
-    await Cloud.req(`leaderboard/${entry.id}`, 'PUT', entry);
+    await Cloud.mutate(st => { st.leaderboard[entry.id] = entry; });
   },
   html(){
     const a=this.get();
@@ -1441,9 +1525,14 @@ $('#bPublishDeck').onclick=()=>{
     if(!ok.length){$('#rmsg').innerHTML='<div class="msg">Cần ít nhất 1 câu có nội dung và 2 lựa chọn để đăng lên cộng đồng.</div>';return}
     deck.qs=ok;
     if(!deck.name)deck.name='Bộ đề cộng đồng '+new Date().toLocaleDateString('vi-VN');
-    await PubDecks.upsert(deck);
+    $('#rmsg').innerHTML='<div class="msg info">⏳ Đang tải bộ đề lên máy chủ đồng bộ...</div>';
+    const synced = await PubDecks.upsert(deck);
     renderPubDecks();
-    $('#rmsg').innerHTML=`<div class="msg info">🌐 Đã đăng <b>“${esc(deck.name)}”</b> (${deck.qs.length} câu) lên mục <b>Bộ đề cộng đồng</b>! Mọi người dùng ở bất kỳ thiết bị nào đều thấy ngay bộ đề này.</div>`;
+    if(synced){
+      $('#rmsg').innerHTML=`<div class="msg info">✅ Đã đồng bộ thành công <b>“${esc(deck.name)}”</b> (${deck.qs.length} câu) lên đám mây! Bất kỳ máy tính hay điện thoại nào mở link web đều sẽ thấy ngay bộ đề này.</div>`;
+    } else {
+      $('#rmsg').innerHTML=`<div class="msg">⚠️ Đã lưu trên máy này nhưng kết nối đám mây đang bị chặn. Hãy vào <b>Quản lý → 📦 Xuất file web (kèm đề)</b> để tải file <code>index.html</code> và cập nhật lên GitHub nhé!</div>`;
+    }
   });
 };
 
