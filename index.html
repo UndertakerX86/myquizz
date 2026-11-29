@@ -186,10 +186,11 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
   <div class="row" style="margin-bottom:8px">
    <div>
     <h2 style="margin:0">📚 Quản lý Bộ đề cộng đồng (Không giới hạn câu)</h2>
-    <p class="mut" style="margin:2px 0 0">Chỉ mình bạn có quyền thêm hoặc gỡ các bộ đề này — tự động đồng bộ lên máy chủ cho mọi người chơi.</p>
+    <p class="mut" style="margin:2px 0 0">Tự động đồng bộ qua đám mây cho mọi máy, hoặc xuất file web đã nhúng cứng đề để đẩy lên GitHub.</p>
    </div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button class="btn sm" id="bAdminUploadPub">➕ Tải file lên cộng đồng</button>
+    <button class="btn sm sec" id="bExportHtml">📦 Xuất file web (kèm đề)</button>
    </div>
   </div>
   <div id="adminPubList"></div>
@@ -295,11 +296,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+<script>
 "use strict";
 const RED_MARK = "\x01";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -310,41 +307,100 @@ const Store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 
-/* ===== Kết nối Đồng Bộ Đám Mây Thời Gian Thực (Tự động hoạt động trên mọi thiết bị) ===== */
+/* ===== Kết nối Đồng Bộ Đám Mây REST Thời Gian Thực (Chạy độc lập 100% trên GitHub Pages) ===== */
 const Cloud = {
-  db: null,
-  auth: null,
-  user: null,
-  appId: typeof __app_id !== 'undefined' ? __app_id : 'quiz-decuong-shared',
+  /* Máy chủ Realtime Database công khai dành riêng cho đồng bộ phòng thi & bộ đề */
+  endpoint: "https://quiz-decuong-public-default-rtdb.asia-southeast1.firebasedatabase.app",
+  room: "myquizz_global_v1",
   ready: false,
+  pollTimer: null,
 
-  async init(){
+  url(path){
+    return `${this.endpoint}/${this.room}/${path}.json`;
+  },
+
+  async req(path, method = 'GET', body = null){
     try {
-      if(typeof __firebase_config === 'undefined') return false;
-      const cfg = JSON.parse(__firebase_config);
-      const app = initializeApp(cfg);
-      this.auth = getAuth(app);
-      this.db = getFirestore(app);
-      if(typeof __initial_auth_token !== 'undefined' && __initial_auth_token){
-        const cred = await signInWithCustomToken(this.auth, __initial_auth_token);
-        this.user = cred.user;
-      } else {
-        const cred = await signInAnonymously(this.auth);
-        this.user = cred.user;
-      }
-      this.ready = !!this.user;
-      return this.ready;
+      const opt = { method, headers: { 'Content-Type': 'application/json' } };
+      if(body !== null) opt.body = JSON.stringify(body);
+      const res = await fetch(this.url(path), opt);
+      if(!res.ok) return null;
+      this.ready = true;
+      return await res.json();
     } catch(e) {
-      return false;
+      return null;
     }
   },
 
-  pubCol(name){
-    return collection(this.db, 'artifacts', this.appId, 'public', 'data', name);
+  async init(){
+    const ping = await this.req('ping', 'PUT', { t: Date.now() });
+    this.ready = ping !== null;
+    if(this.ready){
+      this.startPolling();
+    }
+    return this.ready;
   },
 
-  pubDoc(name, id){
-    return doc(this.db, 'artifacts', this.appId, 'public', 'data', name, id);
+  startPolling(){
+    if(this.pollTimer) clearInterval(this.pollTimer);
+    const syncAll = async () => {
+      const data = await this.req('');
+      if(!data) return;
+
+      /* 1. Đồng bộ Bộ đề cộng đồng */
+      if(data.public_decks){
+        const builtin = JSON.parse(JSON.stringify(BUILTIN_PUB_DECKS));
+        const map = new Map();
+        builtin.forEach(d => map.set(d.name, d));
+        Object.entries(data.public_decks).forEach(([docId, d]) => {
+          if(d && d.name && Array.isArray(d.qs)){
+            map.set(d.name, { ...d, docId, builtin: false });
+          }
+        });
+        const nextList = [...map.values()];
+        if(JSON.stringify(nextList) !== JSON.stringify(PubDecks.cache)){
+          PubDecks.cache = nextList;
+          await BigStore.set(PubDecks.KEY, nextList);
+          renderPubDecks();
+          if(!$('#admin').hidden) Tracker.renderAdmin();
+        }
+      }
+
+      /* 2. Đồng bộ Bảng xếp hạng thời gian thực */
+      if(data.leaderboard){
+        const arr = Object.values(data.leaderboard).filter(Boolean);
+        arr.sort((x,y) => (y.score||0) - (x.score||0) || (x.time||0) - (y.time||0));
+        LB.cloudList = arr.slice(0, 25);
+        $$('.lbbox').forEach(b => b.innerHTML = LB.html());
+      }
+
+      /* 3. Đồng bộ Người đang chơi trực tiếp & Lịch sử */
+      if(data.live_sessions){
+        const map = {}, now = Date.now();
+        Object.entries(data.live_sessions).forEach(([id, val]) => {
+          if(val && now - (val.updatedAt || val.startedAt || 0) < 15 * 60 * 1000){
+            map[id] = { id, ...val };
+          }
+        });
+        Tracker.cloudActive = map;
+      } else {
+        Tracker.cloudActive = {};
+      }
+
+      if(data.play_history){
+        const arr = Object.entries(data.play_history)
+          .map(([id, val]) => val ? ({ id, ...val }) : null)
+          .filter(Boolean);
+        arr.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
+        Tracker.cloudHist = arr.slice(0, 200);
+      }
+
+      Tracker.updateBadge();
+      if(!$('#admin').hidden) Tracker.renderAdmin();
+    };
+
+    syncAll();
+    this.pollTimer = setInterval(syncAll, 3000);
   }
 };
 
@@ -476,27 +532,7 @@ const Tracker = {
   setPin(p){ Store.set(this.KEY_PIN, p); },
 
   startRealtimeSync(){
-    if(!Cloud.ready || !Cloud.user) return;
-    onSnapshot(Cloud.pubCol('live_sessions'), snap => {
-      const map = {}, now = Date.now();
-      snap.forEach(d => {
-        const val = d.data();
-        if(now - (val.updatedAt || val.startedAt || 0) < 15 * 60 * 1000){
-          map[d.id] = {id: d.id, ...val};
-        }
-      });
-      this.cloudActive = map;
-      this.updateBadge();
-      if(!$('#admin').hidden) this.renderAdmin();
-    }, ()=>{});
-
-    onSnapshot(Cloud.pubCol('play_history'), snap => {
-      const arr = [];
-      snap.forEach(d => arr.push({id: d.id, ...d.data()}));
-      arr.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
-      this.cloudHist = arr.slice(0, 200);
-      if(!$('#admin').hidden) this.renderAdmin();
-    }, ()=>{});
+    /* Đã được quản lý tự động trong Cloud.startPolling() */
   },
 
   /* Kiểm tra mã PIN trước khi cho phép truy cập tính năng Admin hoặc mở bảng Quản lý */
@@ -624,9 +660,65 @@ const Tracker = {
     const hist = Store.get(this.KEY_HIST, []).filter(x => x.id !== entry.id);
     hist.unshift(entry);
     Store.set(this.KEY_HIST, hist.slice(0, 200));
-    if(Cloud.ready && Cloud.user){
-      try { await setDoc(Cloud.pubDoc('play_history', entry.id), entry); } catch(e){}
-    }
+    await Cloud.req(`play_history/${entry.id}`, 'PUT', entry);
+  },
+
+  broadcast(){
+    this.updateBadge();
+    if(this.chan) this.chan.postMessage({type:'sync'});
+    if(!$('#admin').hidden) this.renderAdmin();
+  },
+
+  async startSession(playerName, deckName, totalQs){
+    const id = 'ses_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const ses = {
+      id,
+      name: playerName,
+      deck: deckName || 'Đề cương tùy chỉnh',
+      total: totalQs,
+      answered: 0,
+      correct: 0,
+      score: 0,
+      status: 'playing',
+      startedAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    this.currentSession = ses;
+    const map = Store.get(this.KEY_ACTIVE, {});
+    map[id] = ses;
+    Store.set(this.KEY_ACTIVE, map);
+    this.broadcast();
+    await Cloud.req(`live_sessions/${id}`, 'PUT', ses);
+  },
+
+  async updateSession(answered, correct, score){
+    if(!this.currentSession) return;
+    this.currentSession.answered = answered;
+    this.currentSession.correct = correct;
+    this.currentSession.score = score;
+    this.currentSession.updatedAt = Date.now();
+    const map = Store.get(this.KEY_ACTIVE, {});
+    map[this.currentSession.id] = this.currentSession;
+    Store.set(this.KEY_ACTIVE, map);
+    this.broadcast();
+    await Cloud.req(`live_sessions/${this.currentSession.id}`, 'PUT', this.currentSession);
+  },
+
+  async endSession(status){
+    if(!this.currentSession) return;
+    const ses = {
+      ...this.currentSession,
+      status,
+      endedAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    const map = Store.get(this.KEY_ACTIVE, {});
+    delete map[ses.id];
+    Store.set(this.KEY_ACTIVE, map);
+    this.currentSession = null;
+    await this.pushHistory(ses);
+    this.broadcast();
+    await Cloud.req(`live_sessions/${ses.id}`, 'DELETE');
   },
 
   broadcast(){
@@ -803,12 +895,37 @@ $('#fSearch').oninput = $('#fStatus').onchange = () => Tracker.renderAdmin();
 $('#bClearHist').onclick = () => {
   uiConfirm('Xóa toàn bộ lịch sử?', 'Hành động này sẽ xóa danh sách lịch sử tham gia.', async () => {
     Store.set(Tracker.KEY_HIST, []);
-    if(Cloud.ready && Cloud.user){
-      for(const h of Tracker.cloudHist){
-        try { await deleteDoc(Cloud.pubDoc('play_history', h.id)); } catch(e){}
-      }
-    }
+    Tracker.cloudHist = [];
+    await Cloud.req('play_history', 'DELETE');
     Tracker.renderAdmin();
+  });
+};
+
+$('#bExportHtml').onclick = () => {
+  Tracker.openProtected(() => {
+    const customDecks = PubDecks.all().filter(d => !d.builtin);
+    const embedData = JSON.stringify(
+      [
+        {
+          name: "Kiến thức chung",
+          builtin: true,
+          qs: SAMPLE.map(s=>({q:s[0],opts:[...s[1]],ans:s[2],exp:s[3],practice:false}))
+        },
+        ...customDecks
+      ]
+    );
+    let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    html = html.replace(
+      /\/\* EMBED_START \*\/[\s\S]*?\/\* EMBED_END \*\//,
+      `/* EMBED_START */ const BUILTIN_PUB_DECKS = ${embedData}; /* EMBED_END */`
+    );
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'index.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    uiAlert('Đã xuất file index.html', `Đã đóng gói sẵn ${customDecks.length} bộ đề cộng đồng vào file index.html. Bạn chỉ cần thay file này trên GitHub là mọi máy đều thấy ngay!`);
   });
 };
 
@@ -1038,13 +1155,13 @@ const SAMPLE=[
 ["Số nguyên tố nhỏ nhất là số nào?",["0","1","2","3"],2,"2 là số nguyên tố nhỏ nhất và là số nguyên tố chẵn duy nhất."]];
 
 /* Danh sách bộ đề cộng đồng được nhúng sẵn cho tất cả mọi người cùng chơi */
-const BUILTIN_PUB_DECKS = [
+/* EMBED_START */ const BUILTIN_PUB_DECKS = [
   {
     name: "Kiến thức chung",
     builtin: true,
     qs: SAMPLE.map(s=>({q:s[0],opts:[...s[1]],ans:s[2],exp:s[3],practice:false}))
   }
-];
+]; /* EMBED_END */
 
 const PubDecks={
   KEY:'qz.pub.decks',
@@ -1064,20 +1181,17 @@ const PubDecks={
       this.cache = builtin;
     }
 
-    if(Cloud.ready && Cloud.user){
-      onSnapshot(Cloud.pubCol('public_decks'), snap => {
-        const map = new Map();
-        builtin.forEach(d => map.set(d.name, d));
-        snap.forEach(docSnap => {
-          const d = docSnap.data();
-          if(d && d.name && Array.isArray(d.qs)){
-            map.set(d.name, {...d, docId: docSnap.id, builtin: false});
-          }
-        });
-        this.cache = [...map.values()];
-        renderPubDecks();
-        if(!$('#admin').hidden) Tracker.renderAdmin();
-      }, ()=>{});
+    const remote = await Cloud.req('public_decks');
+    if(remote && typeof remote === 'object'){
+      const map = new Map();
+      builtin.forEach(d => map.set(d.name, d));
+      Object.entries(remote).forEach(([docId, d]) => {
+        if(d && d.name && Array.isArray(d.qs)){
+          map.set(d.name, {...d, docId, builtin: false});
+        }
+      });
+      this.cache = [...map.values()];
+      await BigStore.set(this.KEY, this.cache);
     }
     return this.cache;
   },
@@ -1092,9 +1206,7 @@ const PubDecks={
     list.unshift(payload);
     this.cache=list;
     await BigStore.set(this.KEY,list);
-    if(Cloud.ready && Cloud.user){
-      await setDoc(Cloud.pubDoc('public_decks', docId), payload);
-    }
+    await Cloud.req(`public_decks/${docId}`, 'PUT', payload);
   },
   async del(i){
     const list=this.all();
@@ -1102,9 +1214,9 @@ const PubDecks={
     list.splice(i,1);
     this.cache=list;
     await BigStore.set(this.KEY,list);
-    if(Cloud.ready && Cloud.user && target){
+    if(target){
       const docId = target.docId || ('deck_' + encodeURIComponent(target.name).replace(/%/g,'_').slice(0,80));
-      try { await deleteDoc(Cloud.pubDoc('public_decks', docId)); } catch(e){}
+      await Cloud.req(`public_decks/${docId}`, 'DELETE');
     }
   }
 };
@@ -1133,15 +1245,13 @@ const Decks={
 
 const LB={
   cloudList: null,
-  init(){
-    if(!Cloud.ready || !Cloud.user) return;
-    onSnapshot(Cloud.pubCol('leaderboard'), snap => {
-      const arr = [];
-      snap.forEach(d => arr.push(d.data()));
-      arr.sort((x,y) => y.score - x.score || x.time - y.time);
-      this.cloudList = arr.slice(0, 20);
-      $$('.lbbox').forEach(b => b.innerHTML = this.html());
-    }, ()=>{});
+  async init(){
+    const remote = await Cloud.req('leaderboard');
+    if(remote && typeof remote === 'object'){
+      const arr = Object.values(remote).filter(Boolean);
+      arr.sort((x,y) => (y.score||0) - (x.score||0) || (x.time||0) - (y.time||0));
+      this.cloudList = arr.slice(0, 25);
+    }
   },
   get:()=> LB.cloudList !== null ? LB.cloudList : Store.get('qz.lb',[]),
   async add(e){
@@ -1149,10 +1259,8 @@ const LB={
     const a=Store.get('qz.lb',[]);
     a.push(entry);
     a.sort((x,y)=>y.score-x.score||x.time-y.time);
-    Store.set('qz.lb',a.slice(0,20));
-    if(Cloud.ready && Cloud.user){
-      try { await setDoc(Cloud.pubDoc('leaderboard', entry.id), entry); } catch(err){}
-    }
+    Store.set('qz.lb',a.slice(0,25));
+    await Cloud.req(`leaderboard/${entry.id}`, 'PUT', entry);
   },
   html(){
     const a=this.get();
@@ -1588,9 +1696,8 @@ async function finish(){
 
 (async function boot(){
  await Cloud.init();
- await Promise.all([PubDecks.init(), Decks.init()]);
+ await Promise.all([PubDecks.init(), Decks.init(), LB.init()]);
  Tracker.startRealtimeSync();
- LB.init();
  renderSaved();
  renderPubDecks();
  Tracker.updateBadge();
