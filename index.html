@@ -365,6 +365,30 @@ const Supa = {
   async deleteDeck(id){
     await this.api(`quiz_decks?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',admin:true,prefer:'return=minimal'});
   },
+  async saveLive(session){
+    const eventId=`${session.id}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+    const row={event_id:eventId,session_id:session.id,data:session,updated_at:new Date().toISOString()};
+    await this.api('quiz_live_sessions',{method:'POST',body:row,prefer:'return=minimal'});
+  },
+  async deleteLive(id){
+    await this.api(`quiz_live_sessions?session_id=eq.${encodeURIComponent(id)}`,{method:'DELETE',prefer:'return=minimal'});
+  },
+  async saveHistory(record){
+    await this.api('quiz_play_history',{method:'POST',body:{id:record.id,data:record,updated_at:new Date().toISOString()},prefer:'return=minimal'});
+  },
+  async getTracking(){
+    const [events,history]=await Promise.all([
+      this.api('quiz_live_sessions?select=session_id,data,updated_at&order=updated_at.desc',{admin:true}),
+      this.api('quiz_play_history?select=id,data,updated_at&order=updated_at.desc',{admin:true})
+    ]);
+    const latest=new Map();
+    for(const row of (events||[])) if(!latest.has(row.session_id)) latest.set(row.session_id,row);
+    const live=[...latest.values()].filter(row=>row.data?.status!=='ended');
+    return {live,history:history||[]};
+  },
+  async clearHistory(){
+    await this.api('quiz_play_history?id=not.is.null',{method:'DELETE',admin:true,prefer:'return=minimal'});
+  },
   async changePassword(password){
     const s=await this.getSession();if(!s)throw new Error('Đăng nhập quản trị đã hết hạn.');
     const res=await fetch(`${SUPABASE_URL}/auth/v1/user`,{method:'PUT',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${s.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({password})});
@@ -499,26 +523,7 @@ const Cloud = {
       $$('.lbbox').forEach(b => b.innerHTML = LB.html());
     }
 
-    /* 3. Đồng bộ Người đang chơi trực tiếp & Lịch sử */
-    if(data.live_sessions && typeof data.live_sessions === 'object'){
-      const sMap = {}, now = Date.now();
-      Object.entries(data.live_sessions).forEach(([id, val]) => {
-        if(val && now - (val.updatedAt || val.startedAt || 0) < 15 * 60 * 1000){
-          sMap[id] = { id, ...val };
-        }
-      });
-      Tracker.cloudActive = sMap;
-    } else {
-      Tracker.cloudActive = {};
-    }
-
-    if(data.play_history && typeof data.play_history === 'object'){
-      const arr = Object.entries(data.play_history)
-        .map(([id, val]) => val ? ({ id, ...val }) : null)
-        .filter(Boolean);
-      arr.sort((a,b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
-      Tracker.cloudHist = arr.slice(0, 200);
-    }
+    // Live sessions and play history are loaded from Supabase in the admin view.
 
     Tracker.updateBadge();
     if(!$('#admin').hidden) Tracker.renderAdmin();
@@ -527,9 +532,10 @@ const Cloud = {
   startPolling(){
     if(this.pollTimer) clearInterval(this.pollTimer);
     this.pollTimer = setInterval(async () => {
+      if(!$('#admin').hidden && await Supa.getSession()) Tracker.renderAdmin();
       const data = await this.getState();
       if(data) await this.applyState(data);
-    }, 3000);
+    }, 5000);
   }
 };
 
@@ -748,10 +754,7 @@ const Tracker = {
     hist.unshift(record);
     Store.set(this.KEY_HIST, hist.slice(0, 200));
     this.notify();
-    Cloud.mutate(cur => {
-      delete cur.live_sessions[record.id];
-      cur.play_history[record.id] = record;
-    });
+    Supa.saveHistory(record).catch(e=>console.warn('Không lưu được lịch sử:',e.message));
   },
 
   notify(){
@@ -776,7 +779,7 @@ const Tracker = {
     };
     active[id] = sessData;
     this.saveActive(active);
-    Cloud.mutate(cur => { cur.live_sessions[id] = sessData; });
+    Supa.saveLive(sessData).catch(e=>console.warn('Không lưu được phiên chơi:',e.message));
     return id;
   },
 
@@ -787,7 +790,7 @@ const Tracker = {
     Object.assign(active[id], patch, { updatedAt: Date.now() });
     const snap = { ...active[id] };
     this.saveActive(active);
-    Cloud.mutate(cur => { cur.live_sessions[id] = snap; });
+    Supa.saveLive(snap).catch(e=>console.warn('Không cập nhật được phiên chơi:',e.message));
   },
 
   endSession(id, status){
@@ -798,6 +801,7 @@ const Tracker = {
     delete active[id];
     delete this.cloudActive[id];
     this.saveActive(active);
+    Supa.saveLive({...s,status:'ended',updatedAt:Date.now()}).catch(e=>console.warn('Không đóng được phiên chơi:',e.message));
     const endedAt = Date.now();
     this.pushHistory({
       ...s,
@@ -824,7 +828,13 @@ const Tracker = {
     return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString('vi-VN');
   },
 
-  renderAdmin(){
+  async renderAdmin(){
+    try{
+      const tracking=await Supa.getTracking();
+      this.cloudActive=Object.fromEntries(tracking.live.map(r=>[r.session_id,{...r.data,id:r.session_id,updatedAt:Date.parse(r.updated_at)||r.data.updatedAt||Date.now()}]));
+      this.cloudHist=tracking.history.map(r=>({...r.data,id:r.id}));
+      this.updateBadge();
+    }catch(e){console.warn('Không tải được theo dõi từ Supabase:',e.message);}
     const activeMap = this.getActive();
     const activeArr = Object.values(activeMap).sort((a,b) => b.updatedAt - a.updatedAt);
     const histArr = this.getHistory();
@@ -977,7 +987,7 @@ $('#bClearHist').onclick = () => {
   uiConfirm('Xóa toàn bộ lịch sử?', 'Hành động này sẽ xóa danh sách lịch sử các lượt đã tham gia.', () => {
     Store.set(Tracker.KEY_HIST, []);
     Tracker.cloudHist = [];
-    Cloud.mutate(cur => { cur.play_history = {}; });
+    Supa.clearHistory().then(()=>Tracker.renderAdmin()).catch(e=>uiAlert('Không xóa được lịch sử',e.message));
     Tracker.renderAdmin();
   });
 };
