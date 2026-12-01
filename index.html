@@ -1351,7 +1351,7 @@ const Decks={
   }
 };
 const LB={
-  rows:null,ok:false,sel:'',last:'',
+  rows:null,ok:false,err:'',sel:'',last:'',
   get:()=>Store.get('qz.lb',[]),
   add(e){
     const a=this.get();a.push(e);
@@ -1363,8 +1363,8 @@ const LB={
       .then(()=>this.load()).catch(err=>console.warn('Không gửi được điểm lên bảng xếp hạng:',err.message));
   },
   async load(){
-    try{this.rows=await Supa.api('quiz_leaderboard?select=deck_name,name,score,time_sec,correct,total&order=score.desc,time_sec.asc&limit=500');this.ok=true}
-    catch(e){this.ok=false;console.warn('Bảng xếp hạng online chưa sẵn sàng:',e.message)}
+    try{this.rows=await Supa.api('quiz_leaderboard?select=deck_name,name,score,time_sec,correct,total&order=score.desc,time_sec.asc&limit=500');this.ok=true;this.err=''}
+    catch(e){this.ok=false;this.err=e.message;console.warn('Bảng xếp hạng online chưa sẵn sàng:',e.message)}
     this.render();
   },
   render(){$$('.lbbox').forEach(b=>b.innerHTML=this.html())},
@@ -1373,7 +1373,7 @@ const LB={
     const N=d=>d||'(không tên)',decks=[...new Set(src.map(r=>N(r.deck)))];
     if(!decks.includes(this.sel))this.sel=decks.includes(N(this.last))?N(this.last):decks[0];
     const list=src.filter(r=>N(r.deck)===this.sel).sort((x,y)=>y.score-x.score||x.time-y.time).slice(0,25);
-    const note=this.ok?'<p class="mut">🟢 Bảng xếp hạng chung, mọi người chơi cùng bộ đề đều thấy.</p>':'<p class="mut">⚠️ Chưa kết nối bảng xếp hạng online, đang hiện điểm lưu trên thiết bị này.</p>';
+    const note=this.ok?'<p class="mut">🟢 Bảng xếp hạng chung, mọi người chơi cùng bộ đề đều thấy.</p>':'<p class="mut">⚠️ Chưa kết nối bảng xếp hạng online, đang hiện điểm lưu trên thiết bị này.'+(this.err?`<br><small>Lý do: ${esc(this.err)}</small>`:'')+'</p>';
     if(!list.length)return note+'<p class="mut">Chưa có ai trên bảng xếp hạng. Hãy là người đầu tiên!</p>';
     const medal=['🥇','🥈','🥉'];
     return note+`<select class="lbsel" aria-label="Chọn bộ đề">${decks.map(d=>`<option ${d===this.sel?'selected':''}>${esc(d)}</option>`).join('')}</select>`+
