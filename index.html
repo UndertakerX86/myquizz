@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quiz Đề Cương v4.1</title>
+<title>Quiz Đề Cương v4.2</title>
 <style>
 :root{--bg:#f4f1ff;--card:#fff;--tx:#1d1b36;--mut:#6a6788;--pri:#6c4cf5;--pri2:#ff6ba6;--ok:#0f9d63;--bad:#e5484d;--warn:#f59e0b;--bd:#dcd6f5;--inp:#faf9ff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15132b;--card:#221f42;--tx:#f1efff;--mut:#a9a5d0;--pri:#9a82ff;--ok:#2fd196;--bad:#ff6b70;--warn:#fbbf24;--bd:#3a356e;--inp:#1a1836;color-scheme:dark}}
@@ -121,13 +121,42 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
 @keyframes pulse{40%{transform:scale(1.05)}}
 @keyframes tshake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.ctxbox{white-space:pre-line;background:rgba(255,255,255,.12);border-left:4px solid rgba(255,255,255,.6);border-radius:12px;padding:10px 14px;margin-bottom:10px;max-height:34vh;overflow:auto;text-align:left;line-height:1.5;font-size:clamp(.9rem,2.2vw,1.1rem)}
+/* ===== Khung đọc thông tin: chia đôi màn hình khi chơi ===== */
+.readpane{display:flex;flex-direction:column;min-height:0;background:#0b0309b3;border:1px solid #ffffff26;border-radius:14px;margin:10px 12px 0;overflow:hidden}
+.rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;font-weight:800;font-size:.9rem;background:#ffffff14;border-bottom:1px solid #ffffff1f}
+.rbody{flex:1;overflow:auto;padding:12px 15px;white-space:pre-line;text-align:left;line-height:1.55;font-size:clamp(.9rem,1.9vw,1.05rem);max-height:34vh}
+.gmain{flex:1;display:flex;flex-direction:column;min-height:0}
+.playpane{flex:1;display:flex;flex-direction:column;min-height:0}
+.stage.split .gmain{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);gap:10px;flex:1;min-height:0;padding:10px 12px 0}
+.stage.split .readpane{margin:0;height:100%}
+.stage.split .rbody{max-height:none}
+.stage.split .qzone{flex:0 1 auto;max-height:46%;padding:26px 10px 6px}
+.stage.split .qbox{font-size:clamp(1rem,2.2vw,1.35rem);padding:26px 14px 16px}
+.stage.split .tiles{flex:1 1 auto;height:auto;min-height:0;max-height:none;padding:8px;gap:10px;overflow:auto}
+.stage.split .tile{font-size:clamp(.85rem,1.6vw,1.15rem);padding:10px 30px}
+.stage.fold .readpane{flex:none}
+.stage.fold .rbody{display:none}
+.stage.fold.split .gmain{grid-template-columns:auto minmax(0,1fr)}
+.stage.fold.split .readpane{height:auto;width:auto;align-self:start}
+.stage.fold.split .rhead{padding:7px 10px}
+@media(max-width:820px){
+ .stage.split .gmain{grid-template-columns:1fr;grid-template-rows:minmax(0,37%) minmax(0,1fr);padding:8px;gap:8px}
+ .stage.split .readpane{height:auto;max-height:37vh}
+ .stage.split .qzone{max-height:none;padding:22px 6px 6px}
+ .stage.split .tiles{flex:1 1 auto}
+ .stage.fold.split .gmain{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ .stage.fold.split .readpane{height:auto;width:auto}
+}
+.readcard{border:2px solid color-mix(in srgb,var(--pri) 40%,var(--bd));background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 7%,var(--card)),var(--card))}
+.rdq{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--inp)}
+.readcard textarea{min-height:110px}
+#modalBox{max-height:86vh;overflow:auto}
 .tile.sel{box-shadow:0 0 0 4px #fff,0 0 24px #ffe066;transform:translateY(-2px)}
 .qo select{margin-left:8px;font:inherit;padding:6px 8px;border-radius:8px}
 </style></head><body>
 <div class="wrap">
 <div class="topbar">
- <h1>🎯 Quiz Đề Cương <small style="font-size:.82rem;color:var(--pri);font-weight:700">v4.1</small></h1>
+ <h1>🎯 Quiz Đề Cương <small style="font-size:.82rem;color:var(--pri);font-weight:700">v4.2</small></h1>
  <div>
   <button class="btn sec sm" id="bAdminTop">📊 Quản lý <span id="liveCountBadge" class="live-badge" style="padding:1px 7px;font-size:.75rem">0 đang chơi</span></button>
  </div>
@@ -247,6 +276,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
  <div class="rfoot">
   <div>
    <button class="btn sec" id="bAdd">➕ Thêm câu</button>
+   <button class="btn sec" id="bReading">📖 Đoạn đọc &amp; câu hỏi</button>
    <button class="btn sec" id="bSave">💾 Lưu cá nhân</button>
    <button class="btn sec" id="bPublishDeck">🌐 Đăng lên cộng đồng (Admin)</button>
   </div>
@@ -258,6 +288,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
  <div class="card"><h2>📖 Luật chơi</h2>
   <ul>
    <li>Click chọn trực tiếp vào đáp án bạn muốn trước khi hết giờ — hệ thống sẽ chấm điểm và tự động chuyển câu ngay lập tức.</li>
+   <li>Câu hỏi có <b>đoạn đọc thông tin</b>: màn hình tự tách đôi — đoạn đọc ở bên trái, câu hỏi và đáp án ở bên phải (trên điện thoại sẽ xếp trên/dưới, có nút thu gọn).</li>
    <li><b>Ôn tập câu sai tự động:</b> Cứ sau mỗi <b>7 câu</b> (hoặc ở cuối ván), nếu bạn có câu làm sai, hệ thống sẽ cho bạn <b>làm lại ngay các câu vừa sai</b> để ghi nhớ sâu trước khi đi tiếp!</li>
    <li>Đúng: +100 điểm, cộng thêm tối đa +50 nếu trả lời nhanh (làm lại câu sai được cộng +50 điểm ôn tập). Sai hoặc hết giờ: −20 điểm (không xuống dưới 0).</li>
    <li>Cứ 5 câu bạn nhận 1 lượt quay gacha, tối đa 4 lượt mỗi ván.</li>
@@ -268,7 +299,8 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
   <label><input type="checkbox" id="shQ" checked style="width:auto"> Xáo câu hỏi</label>
   <label><input type="checkbox" id="shO" style="width:auto"> Xáo đáp án</label>
   <label><input type="checkbox" id="snd" checked style="width:auto"> Hiệu ứng âm thanh</label>
-  <label><input type="checkbox" id="bgm" checked style="width:auto"> Nhạc nền Lofi</label></div>
+  <label><input type="checkbox" id="bgm" checked style="width:auto"> Nhạc nền Lofi</label>
+  <label><input type="checkbox" id="spRead" checked style="width:auto"> Chia đôi khi có đoạn đọc</label></div>
  <button class="btn" id="bStart">🚀 Bắt đầu</button><button class="btn sec" id="bBack2">← Quay lại</button>
 </section>
 
@@ -279,13 +311,22 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
   <span class="chip retry" id="hRetry" hidden>🔁 Ôn lại câu sai</span>
   <span class="sp"></span>
   <span class="chip" id="ttxt">⏱ 0</span>
+  <button class="gx" id="gsplit" hidden title="Chia đôi màn hình: thông tin bên trái, câu hỏi bên phải">🖥 Chia đôi</button>
   <button class="gx" id="gbgm" title="Bật/Tắt nhạc nền">🎵 Nhạc: Bật</button>
   <button class="gx" id="gexit">✕ Thoát</button>
  </div>
  <div class="tbar"><i id="tbar"></i></div>
  <div class="stage" id="stage">
-  <div class="qzone"><div id="gctx" class="ctxbox" hidden></div><div class="qbox"><span class="qpill" id="qpill"></span><span id="gq"></span></div><div id="gfb" class="fb" hidden></div></div>
-  <div class="tiles" id="gopts"></div><div style="text-align:center"><button class="btn" id="gconf" hidden>Xác nhận</button></div>
+  <div class="gmain">
+   <aside class="readpane" id="readpane" hidden>
+    <div class="rhead"><span id="rlabel">📖 Thông tin cần đọc</span><button class="gx" id="rfold" type="button">Thu gọn</button></div>
+    <div class="rbody" id="gctx"></div>
+   </aside>
+   <div class="playpane">
+    <div class="qzone"><div class="qbox"><span class="qpill" id="qpill"></span><span id="gq"></span></div><div id="gfb" class="fb" hidden></div></div>
+    <div class="tiles" id="gopts"></div><div style="text-align:center"><button class="btn" id="gconf" hidden>Xác nhận</button></div>
+   </div>
+  </div>
   <div class="gbot"><span class="who" id="who"></span><span class="buffs" id="hBuff"></span><span class="gact"><button class="btn" id="gnext" hidden>Tiếp →</button></span></div>
  </div>
 </section>
@@ -1511,31 +1552,58 @@ function openReview(msg){
  show('review');
 }
 
+let reviewGroups=[];
+function ctxGroups(){
+ const out=[];let cur=null;
+ deck.qs.forEach((q,i)=>{
+  if(typeof q.ctx!=='string'){cur=null;return}
+  if(cur&&cur.ctx===q.ctx&&cur.idxs[cur.idxs.length-1]===i-1){cur.idxs.push(i);return}
+  cur={ctx:q.ctx,idxs:[i]};out.push(cur);
+ });
+ return out;
+}
+
 function renderReview(){
- $('#rlist').innerHTML=deck.qs.map((q,i)=>`<div class="card q ${isWarn(q)&&!q.practice?'warn':''}${i===rcur?' cur':''}" data-i="${i}">
- <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-  <div><b>Câu ${i+1}</b>${isWarn(q)&&!q.practice?'<span class="tag">Cần kiểm tra</span>':''}</div>
-  <button class="btn sm sec" data-act="del">🗑 Xóa câu</button>
- </div>
- ${q.img?`<div><img src="${q.img}" alt="Hình minh hoạ" style="max-width:260px;max-height:160px;border-radius:8px;background:#fff"> <button class="btn sm sec" data-act="delimg">Xóa ảnh</button></div>`:''}${q.ctx!==undefined?`<textarea data-f="ctx" aria-label="Đoạn thông tin" placeholder="Đoạn thông tin dùng chung">${esc(q.ctx)}</textarea>`:''}${q.type==='tf'?'<b class="mut">Đề lớn (câu đúng/sai)</b>':''}<textarea data-f="q" aria-label="Nội dung câu hỏi">${esc(q.q)}</textarea>
- ${q.type==='tf'?TFROWS(q):''}${(q.opts||[]).map((o,j)=>`<div class="qo"><input type="radio" name="a${i}" data-f="ans" value="${j}" ${q.ans===j?'checked':''} aria-label="Đáp án đúng ${L[j]}"><b>${L[j]}</b><input data-f="o" data-j="${j}" value="${esc(o)}"></div>`).join('')}
- <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
-  ${q.type==='tf'?'':'<button class="btn sm sec" data-act="addo">+ Lựa chọn</button>'}
-  <label class="mut"><input type="checkbox" data-f="practice" style="width:auto" ${q.practice?'checked':''}> Luyện tập (không tính điểm)</label>
- </div>
- <textarea data-f="exp" placeholder="Giải thích (nếu có)" style="margin-top:6px">${esc(q.exp)}</textarea></div>`).join('');
+ reviewGroups=ctxGroups();
+ const gOf=new Map();
+ reviewGroups.forEach((g,gi)=>g.idxs.forEach(k=>gOf.set(k,gi)));
+ $('#rlist').innerHTML=deck.qs.map((q,i)=>{
+  const gi=gOf.get(i),g=gi===undefined?null:reviewGroups[gi];
+  const head=(g&&g.idxs[0]===i)?`<div class="card readcard" data-gi="${gi}">
+   <div class="row" style="margin-bottom:6px"><b>📖 Đoạn đọc thông tin</b><span class="mut">Dùng cho ${g.idxs.length} câu hỏi</span></div>
+   <textarea data-rd="${gi}" aria-label="Đoạn thông tin dùng chung" placeholder="Dán đoạn thông tin cần đọc vào đây…">${esc(g.ctx)}</textarea>
+   <div class="row" style="margin-top:6px"><span class="mut">Đoạn này sẽ hiện bên trái khi chơi.</span><button class="btn sm sec" data-act="addq" data-g="${gi}">＋ Thêm câu vào đoạn</button></div>
+  </div>`:'';
+  return head+`<div class="card q ${isWarn(q)&&!q.practice?'warn':''}${i===rcur?' cur':''}" data-i="${i}">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+   <div><b>Câu ${i+1}</b>${g?' <span class="deck-badge">📖 Đọc</span>':''}${isWarn(q)&&!q.practice?'<span class="tag">Cần kiểm tra</span>':''}</div>
+   <button class="btn sm sec" data-act="del">🗑 Xóa câu</button>
+  </div>
+  ${q.img?`<div><img src="${q.img}" alt="Hình minh hoạ" style="max-width:260px;max-height:160px;border-radius:8px;background:#fff"> <button class="btn sm sec" data-act="delimg">Xóa ảnh</button></div>`:''}${q.type==='tf'?'<b class="mut">Đề lớn (câu đúng/sai)</b>':''}<textarea data-f="q" aria-label="Nội dung câu hỏi">${esc(q.q)}</textarea>
+  ${q.type==='tf'?TFROWS(q):''}${(q.opts||[]).map((o,j)=>`<div class="qo"><input type="radio" name="a${i}" data-f="ans" value="${j}" ${q.ans===j?'checked':''} aria-label="Đáp án đúng ${L[j]}"><b>${L[j]}</b><input data-f="o" data-j="${j}" value="${esc(o)}"></div>`).join('')}
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
+   ${q.type==='tf'?'':'<button class="btn sm sec" data-act="addo">+ Lựa chọn</button>'}
+   <label class="mut"><input type="checkbox" data-f="practice" style="width:auto" ${q.practice?'checked':''}> Luyện tập (không tính điểm)</label>
+  </div>
+  <textarea data-f="exp" placeholder="Giải thích (nếu có)" style="margin-top:6px">${esc(q.exp)}</textarea></div>`;
+ }).join('');
  const w=deck.qs.filter(q=>isWarn(q)&&!q.practice).length;
  $('#rsum').textContent=`Tổng cộng: ${deck.qs.length} câu${w?` · ${w} câu cần kiểm tra`:''}`;
  renderNav();
 }
 
 $('#rlist').addEventListener('input',e=>{
+ if(e.target.dataset.rd!==undefined){
+  const g=reviewGroups[+e.target.dataset.rd];if(!g)return;
+  g.ctx=e.target.value;
+  g.idxs.forEach(k=>deck.qs[k].ctx=e.target.value);
+  return;
+ }
  const c=e.target.closest('.q');if(!c)return;
  const idx=+c.dataset.i,q=deck.qs[idx],f=e.target.dataset.f;
  if(f==='q')q.q=e.target.value;
  else if(f==='exp')q.exp=e.target.value;
  else if(f==='o')q.opts[+e.target.dataset.j]=e.target.value;
- else if(f==='ctx')q.ctx=e.target.value;
  else if(f==='st')q.subs[+e.target.dataset.j].t=e.target.value;
  else if(f==='sa')q.subs[+e.target.dataset.j].ans=e.target.value===''?null:e.target.value==='1';
  else if(f==='ans')q.ans=+e.target.value;
@@ -1551,13 +1619,131 @@ $('#rlist').addEventListener('input',e=>{
 });
 
 $('#rlist').addEventListener('click',e=>{
- const a=e.target.dataset.act;if(!a)return;
- const i=+e.target.closest('.q').dataset.i;
+ const b=e.target.closest('button[data-act]');if(!b)return;
+ const a=b.dataset.act;
+ if(a==='addq'){
+  const g=reviewGroups[+b.dataset.g];if(!g)return;
+  const at=g.idxs[g.idxs.length-1]+1;
+  deck.qs.splice(at,0,{q:'',opts:['','','',''],ans:-1,exp:'',practice:false,ctx:g.ctx});
+  rcur=at;renderReview();goR(at,true);
+  return;
+ }
+ const c=b.closest('.q');if(!c)return;
+ const i=+c.dataset.i;
  if(a==='del'){deck.qs.splice(i,1);rcur=Math.max(0,Math.min(rcur,deck.qs.length-1))}
  if(a==='delimg')delete deck.qs[i].img;
  if(a==='addo'&&deck.qs[i].opts.length<6)deck.qs[i].opts.push('');
  renderReview();
 });
+
+/* ===== Tạo / gắn đoạn đọc thông tin cho một nhóm câu hỏi ===== */
+let pendingReading='';
+function openReadingSetup(){
+ const ov=$('#modalOv'),box=$('#modalBox');
+ ov.hidden=false;
+ let n=0;
+ box.innerHTML=`<h2 style="margin-top:0">📖 Đoạn đọc thông tin</h2>
+  <p class="mut" style="margin:0 0 8px">Khi chơi, đoạn đọc hiện bên trái và câu hỏi ở bên phải. Các câu hỏi dùng chung một đoạn sẽ nằm trong cùng một nhóm.</p>
+  <textarea id="rdPassage" rows="5" placeholder="Dán đoạn thông tin cần đọc vào đây…">${esc(pendingReading)}</textarea>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 4px">
+   <label class="mut" style="display:flex;align-items:center;gap:6px"><input type="radio" name="rdMode" value="new" checked style="width:auto"> Tạo câu hỏi mới</label>
+   <label class="mut" style="display:flex;align-items:center;gap:6px"><input type="radio" name="rdMode" value="link" style="width:auto"> Gắn vào câu đã có</label>
+  </div>
+  <p class="mut" style="margin:0 0 8px">Chọn đáp án đúng bằng nút tròn bên trái mỗi lựa chọn; nếu để trống, câu đó sẽ thành câu luyện tập.</p>
+  <div id="rdNewBox">
+   <div id="rdQs" style="display:flex;flex-direction:column;gap:12px"></div>
+   <div class="row" style="margin-top:10px"><button class="btn sm sec" id="rdAdd" type="button">＋ Thêm câu hỏi</button><span class="mut" id="rdCount"></span></div>
+  </div>
+  <div id="rdLinkBox" hidden>
+   <div class="row-grid" style="margin-top:8px">
+    <label>Từ câu<input id="rdFrom" type="number" min="1" value="1"></label>
+    <label>Đến câu<input id="rdTo" type="number" min="1" value="1"></label>
+   </div>
+   <p class="mut" style="margin:6px 0 0">Đoạn đọc được gắn cho các câu trong khoảng này. Muốn gỡ đoạn khỏi các câu đó, để trống ô đoạn đọc rồi bấm Lưu.</p>
+  </div>
+  <div id="rdErr" class="msg" hidden></div>
+  <div style="text-align:right;margin-top:12px"><button class="btn sec" id="rdCancel" type="button">Hủy</button><button class="btn" id="rdSave" type="button">💾 Lưu đoạn đọc</button></div>`;
+ const syncRows=()=>{
+  const rows=$$('#rdQs .rdq');
+  rows.forEach((r,i)=>{const t=r.querySelector('.row b');if(t)t.textContent='Câu hỏi '+(i+1)});
+  $('#rdCount').textContent=rows.length?rows.length+' câu hỏi':'Chưa có câu hỏi nào';
+ };
+ const addRow=()=>{
+  const k=n++;
+  const el=document.createElement('div');
+  el.className='rdq';el.dataset.k=k;
+  el.innerHTML=`<div class="row" style="margin-bottom:6px"><b></b><button class="btn sm danger" data-rdel="${k}" type="button">Xóa</button></div>
+   <textarea data-rq="${k}" placeholder="Nội dung câu hỏi…"></textarea>
+   ${[0,1,2,3].map(j=>`<div class="qo"><input type="radio" name="rdans${k}" value="${j}" data-ran="${k}"><b>${L[j]}</b><input data-ro="${k}-${j}" placeholder="Lựa chọn ${L[j]}"></div>`).join('')}
+   <textarea data-rex="${k}" placeholder="Giải thích (không bắt buộc)" style="margin-top:6px"></textarea>`;
+  $('#rdQs').appendChild(el);syncRows();
+ };
+ $('#rdAdd').onclick=addRow;
+ $('#rdQs').addEventListener('click',e=>{
+  const d=e.target.closest('[data-rdel]');if(!d)return;
+  d.closest('.rdq').remove();syncRows();
+ });
+ const maxQ=Math.max(1,deck.qs.length);
+ $('#rdFrom').max=maxQ;$('#rdTo').max=maxQ;
+ $('#rdFrom').value=1;$('#rdTo').value=maxQ;
+ if(pendingReading&&deck.qs.length){
+  const lk=box.querySelector('input[name="rdMode"][value="link"]');
+  if(lk){lk.checked=true;$('#rdNewBox').hidden=true;$('#rdLinkBox').hidden=false}
+ }
+ box.querySelectorAll('input[name="rdMode"]').forEach(r=>{
+  r.onchange=()=>{
+   const mode=box.querySelector('input[name="rdMode"]:checked').value;
+   $('#rdNewBox').hidden=mode!=='new';
+   $('#rdLinkBox').hidden=mode!=='link';
+  };
+ });
+ $('#rdCancel').onclick=()=>{ov.hidden=true};
+ $('#rdSave').onclick=()=>{
+  const err=$('#rdErr');const fail=m=>{err.textContent=m;err.hidden=false};
+  err.hidden=true;
+  const passage=$('#rdPassage').value.replace(/\s+$/,'');
+  const mode=box.querySelector('input[name="rdMode"]:checked').value;
+  if(mode==='link'){
+   if(!deck.qs.length)return fail('Chưa có câu hỏi nào trong bộ đề.');
+   const from=Math.max(1,Math.min(deck.qs.length,parseInt($('#rdFrom').value,10)||1));
+   const to=Math.max(from,Math.min(deck.qs.length,parseInt($('#rdTo').value,10)||from));
+   const txt=passage.trim();
+   for(let k=from-1;k<to;k++){const q=deck.qs[k];if(txt)q.ctx=passage;else delete q.ctx}
+   ov.hidden=true;pendingReading='';
+   renderReview();goR(from-1,true);
+   $('#rmsg').innerHTML='<div class="msg info">'+(txt?'✅ Đã gắn đoạn đọc cho <b>Câu '+from+'–'+to+'</b>.':'✅ Đã gỡ đoạn đọc khỏi <b>Câu '+from+'–'+to+'</b>.')+'</div>';
+   return;
+  }
+  if(!passage.trim())return fail('Hãy nhập đoạn thông tin cần đọc.');
+  const rows=$$('#rdQs .rdq');
+  if(!rows.length)return fail('Hãy thêm ít nhất 1 câu hỏi cho đoạn đọc.');
+  const made=[];
+  let bad=false;
+  rows.forEach((row,idx)=>{
+   if(bad)return;
+   const q=row.querySelector('[data-rq]').value.trim();
+   const raw=[...row.querySelectorAll('[data-ro]')].map(i=>i.value.trim());
+   const sel=row.querySelector('input[type=radio]:checked');
+   const ex=row.querySelector('[data-rex]').value;
+   if(!q&&raw.every(v=>!v))return;
+   if(!q){bad=true;return fail('Câu hỏi '+(idx+1)+': chưa nhập nội dung câu hỏi.')}
+   if(raw.filter(Boolean).length<2){bad=true;return fail('Câu hỏi '+(idx+1)+': cần ít nhất 2 lựa chọn.')}
+   let ans=sel?+sel.value:-1;
+   if(ans>=0&&!raw[ans]){bad=true;return fail('Câu hỏi '+(idx+1)+': đáp án đúng đang gắn với lựa chọn còn trống.')}
+   if(ans>=0)ans=raw.slice(0,ans).filter(Boolean).length;
+   made.push({q,opts:raw.filter(Boolean),ans,exp:ex.trim(),practice:ans<0,ctx:passage});
+  });
+  if(bad)return;
+  if(!made.length)return fail('Chưa có câu hỏi hợp lệ nào.');
+  const at=deck.qs.length;
+  deck.qs.push(...made);
+  ov.hidden=true;pendingReading='';
+  renderReview();goR(at,true);
+  $('#rmsg').innerHTML='<div class="msg info">✅ Đã thêm <b>'+made.length+'</b> câu hỏi dùng chung đoạn đọc vừa nhập.</div>';
+ };
+ addRow();
+}
+$('#bReading').onclick=openReadingSetup;
 
 $('#bAdd').onclick=()=>{
  deck.qs.push({q:'',opts:['','','',''],ans:-1,exp:'',practice:false});
@@ -1602,12 +1788,18 @@ $('#file').onchange=async e=>{
   const{text,empty,ocr}=await Loader.read(f,p=>$('#pbar').style.width=(5+p*85)+'%');
   $('#pbar').style.width='95%';$('#ptxt').textContent='Đang nhận diện câu hỏi & đáp án màu đỏ…';
   const red=text.includes(RED_MARK),{qs,dropped,essay}=Parser.parse(text);deck={name:f.name.replace(/\.[^.]+$/,''),qs};
+  pendingReading='';
+  if(qs.length&&!qs.some(q=>q.ctx)){
+   const m=text.replace(/\x01/g,'').match(/(?:^|\n)[ \t]*(?:Đọc|Dọc)[^\n]*?(?:trả lời|thông tin)[^\n]*\n([\s\S]*?)(?=\n[ \t]*(?:Câu|Question|Q)[ \t]*\d)/iu);
+   if(m){const p=m[1].replace(/\s+/g,' ').trim();if(p.length>60)pendingReading=p}
+  }
   let msg='';
   if(uploadTarget==='public')msg+=`<div class="msg info">🔒 Bạn đang tải đề với quyền <b>Quản trị viên</b>. Kiểm tra xong hãy bấm <b>🌐 Đăng lên cộng đồng (Admin)</b> ở thanh dưới cùng để công khai cho mọi người!</div>`;
   if(ocr&&ocr.length)msg+=`<div class="msg info">🔎 Trang ${ocr.join(', ')} là PDF không có lớp chữ nên đã dùng OCR. Chữ có thể sai dấu hoặc sai ký tự, hãy kiểm tra kỹ từng câu, nhất là các ý Đúng/Sai và đáp án.</div>`;
   if(empty.length)msg+=`<div class="msg">Trang ${empty.slice(0,12).join(', ')}${empty.length>12?'…':''} gần như không có chữ (có thể là bản scan). Hãy dùng nút “Thêm câu” để nhập lại nội dung các trang đó.</div>`;
   if(red&&qs.some(q=>q.ans>=0))msg+=`<div class="msg info">🔴 Đã tự động nhận diện đáp án tô màu đỏ: <b>${qs.filter(q=>q.ans>=0).length}/${qs.length}</b> câu. Hãy kiểm tra nhanh các câu có viền đỏ nếu còn sót.</div>`;
   {const ntf=qs.filter(q=>q.type==='tf').length,nctx=qs.filter(q=>q.ctx).length;if(ntf||nctx)msg+=`<div class="msg info">🧩 Nhận diện thêm: <b>${ntf}</b> câu đúng/sai, <b>${nctx}</b> câu thuộc nhóm đọc thông tin. Hãy kiểm tra các ý có dấu ? (chưa rõ Đúng/Sai).</div>`}
+  if(pendingReading)msg+=`<div class="msg info">📖 Đã nhận diện một đoạn đọc ở đầu đề nhưng đề không ghi số câu cho đoạn đó. Bấm <b>📖 Đoạn đọc &amp; câu hỏi</b> ở thanh dưới → chọn <b>Gắn vào câu đã có</b> để gắn đoạn này cho các câu đọc hiểu.</div>`;
   if(essay||dropped)msg+=`<div class="msg info">Đã tự động bỏ ${essay?'phần tự luận':''}${essay&&dropped?' và ':''}${dropped?dropped+' câu không có lựa chọn A/B/C/D':''}. Chỉ giữ lại câu trắc nghiệm.</div>`;
   if(!qs.length)msg+='<div class="msg">Chưa nhận ra câu hỏi nào. Tài liệu cần có dạng “Câu 1.” kèm lựa chọn “A. B. C. D.”. Bạn có thể nhập tay bằng nút “Thêm câu”.</div>';
   $('#prog').hidden=true;openReview(msg);
@@ -1736,12 +1928,43 @@ function hud(){
  $('#hBuff').innerHTML=(G.mult>1?`<span class="chip">✖️${G.mult}</span>`:'')+(G.shield?'<span class="chip">🛡️</span>':'')+(G.bonusT?`<span class="chip">⏳+${G.bonusT}s</span>`:'');
 }
 
+/* ===== Bố cục đọc thông tin: thông tin bên trái, câu hỏi bên phải ===== */
+function applyReading(q){
+ const ctx=q.type==='tf'?(q.q||''):(q.ctx||'');
+ const show=!!(ctx||q.img);
+ $('#readpane').hidden=!show;
+ $('#rlabel').textContent=ctx?'📖 Thông tin cần đọc':'🖼 Hình minh hoạ';
+ $('#gctx').innerHTML=(ctx?'<div>'+esc(ctx)+'</div>':'')+(q.img?'<img alt="Hình minh hoạ" src="'+esc(q.img)+'" style="max-width:100%;margin-top:8px;border-radius:8px;background:#fff;display:block">':'');
+ const split=show&&q.type!=='tf'&&!!ctx&&$('#spRead').checked;
+ $('#stage').classList.toggle('reading',show);
+ $('#stage').classList.toggle('split',split);
+ $('#gsplit').hidden=!(show&&q.type!=='tf'&&!!ctx);
+ $('#gsplit').textContent=split?'🖥 Chia đôi: Bật':'🖥 Chia đôi: Tắt';
+}
+$('#spRead').checked=Store.get('qz.split',true)!==false;
+$('#spRead').onchange=()=>{
+ Store.set('qz.split',$('#spRead').checked);
+ const q=(G&&!$('#game').hidden)?(G.curRetry||G.qs[G.i]):null;
+ if(q)applyReading(q);
+};
+$('#gsplit').onclick=()=>{
+ $('#spRead').checked=!$('#spRead').checked;
+ Store.set('qz.split',$('#spRead').checked);
+ const q=G?(G.curRetry||G.qs[G.i]):null;
+ if(q)applyReading(q);
+};
+$('#rfold').onclick=()=>{
+ const st=$('#stage');st.classList.toggle('fold');
+ $('#rfold').textContent=st.classList.contains('fold')?'Mở rộng':'Thu gọn';
+};
+
 function ask(resume=false){
  const q = G.curRetry ? G.curRetry : G.qs[G.i];
  if(!resume){G.sel=-1;G.tsel=[];G.lock=false;G.busy=false;G.total=G.sec*(q.type==='tf'?2:1)+(q.ctx&&!G.curRetry&&(G.i===0||G.qs[G.i-1].ctx!==q.ctx)?10:0)+G.bonusT;G.bonusT=0;G.dl=Date.now()+G.total*1000}
  else{G.lock=false;G.busy=false;G.tsel=Array.isArray(G.tsel)?G.tsel:[]}
  $('#stage').classList.remove('out');
- {const ct=q.type==='tf'?q.q:q.ctx,g=$('#gctx');g.hidden=!ct&&!q.img;g.innerHTML=(ct?'<div>'+esc(ct)+'</div>':'')+(q.img?'<img alt="Hình minh hoạ" src="'+q.img+'" style="max-width:100%;max-height:30vh;margin-top:8px;border-radius:8px;background:#fff;display:block">':'');$('#gconf').hidden=q.type!=='tf'}
+ applyReading(q);
+ $('#gconf').hidden=q.type!=='tf';
  $('#gq').textContent=q.type==='tf'?'Bấm chọn các ý ĐÚNG rồi bấm Xác nhận (ý không chọn = Sai)':q.q;
  $('#gopts').innerHTML=(q.type==='tf'?q.subs.map((x,j)=>({t:'abcd'[j]+') '+x.t})):q.o).map((o,j)=>`<button class="tile" data-j="${j}" style="--d:${j}"><span class="n">${j+1}</span><span>${esc(o.t)}</span></button>`).join('');
  if(resume&&q.type==='tf')$$('#gopts .tile').forEach((b,j)=>{if(G.tsel[j]){b.classList.add('sel');b.querySelector('.n').textContent='✓'}});
