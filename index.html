@@ -167,7 +167,26 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
  .stage.read-open .readpane{position:fixed;inset:10px;z-index:40;margin:0;height:auto;max-height:none;width:auto;background:#180611;border:1px solid #ffffff33;border-radius:16px;box-shadow:0 18px 60px #000c}
  .stage.read-open .rbody{display:block;flex:1;max-height:none;font-size:1rem;line-height:1.6;padding:14px 16px}
  .stage.read-open .rhead{border-radius:16px 16px 0 0;padding:10px 12px;font-size:.95rem}
- .gbot{padding:4px 10px 10px}
+ /* Keep reading material and answers reachable on short phone screens. */
+ #game{height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+ .stage{flex:1 1 auto;min-height:0;overflow:hidden}
+ .stage.reading .readpane{flex:0 1 24dvh;min-height:76px;max-height:28dvh;overflow:hidden;margin:6px 8px 0}
+ .stage.reading .rbody{display:block;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ .stage.reading:not(.read-open) .rbody{display:block}
+ .stage.reading .rhead{cursor:default}
+ .stage.reading #rfold{display:none!important}
+ .stage.read-open .readpane{position:static;inset:auto;z-index:auto;height:auto;width:auto;max-height:28dvh;box-shadow:none}
+ .stage.read-open .rbody{display:block;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+ .stage .gmain{flex:1 1 0;min-height:0;overflow:hidden}
+ .stage .playpane{flex:1 1 0;min-height:0;overflow:hidden}
+ .stage .qzone{flex:0 1 auto;min-height:0;max-height:25%;overflow:auto;padding:22px 8px 4px;gap:8px}
+ .stage .qbox{font-size:clamp(.95rem,3.8vw,1.15rem);padding:22px 10px 12px}
+ .stage .tiles{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:6px 8px}
+ .stage .tile{font-size:clamp(.82rem,3.5vw,.98rem);padding:10px 38px 10px 10px;min-height:42px;line-height:1.2}
+ .stage .tile .n{top:6px;right:6px;width:24px;height:24px;font-size:.78rem}
+ .stage .playpane>div:last-child{flex:0 0 auto;padding-bottom:env(safe-area-inset-bottom,4px)}
+ .stage #gconf{position:sticky;bottom:4px;z-index:3;box-shadow:0 4px 18px #0008}
+ .gbot{flex:0 0 auto;padding:2px 10px calc(6px + env(safe-area-inset-bottom,0px))}
 }
 .readcard{border:2px solid color-mix(in srgb,var(--pri) 40%,var(--bd));background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 7%,var(--card)),var(--card))}
 .rdq{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--inp)}
@@ -1981,12 +2000,9 @@ $('#gsplit').onclick=()=>{
 };
 $('#rfold').onclick=()=>{
  const st=$('#stage'),phone=matchMedia('(max-width:640px)').matches;
- if(phone){
-  st.classList.remove('fold');
-  const open=st.classList.toggle('read-open');
-  $('#rfold').textContent=open?'✕ Đóng':'Mở rộng';
-  return;
- }
+
+ if(phone)return;
+
  st.classList.toggle('fold');
  $('#rfold').textContent=st.classList.contains('fold')?'Mở rộng':'Thu gọn';
 };
