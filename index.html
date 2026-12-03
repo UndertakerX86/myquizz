@@ -194,6 +194,20 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px 6px
 #modalBox{max-height:86vh;overflow:auto}
 .tile.sel{box-shadow:0 0 0 4px #fff,0 0 24px #ffe066;transform:translateY(-2px)}
 .qo select{margin-left:8px;font:inherit;padding:6px 8px;border-radius:8px}
+@media(max-width:640px){
+ /* Normal multiple-choice: size the question block to its content and center it. */
+ .stage:not(.reading){justify-content:center}
+ .stage:not(.reading) .gmain,.stage:not(.reading) .playpane{flex:0 0 auto;min-height:0;overflow:visible}
+ .stage:not(.reading) .qzone{flex:0 1 auto;max-height:34dvh;overflow:auto;padding:20px 8px 4px;gap:8px}
+ .stage:not(.reading) .tiles{grid-template-columns:1fr;grid-auto-rows:minmax(min-content,auto);height:auto;min-height:0;max-height:48dvh;flex:0 1 auto;overflow-y:auto;overflow-x:hidden;align-content:start}
+ /* True/false statements can wrap fully inside each answer tile. */
+ .stage.reading .gmain,.stage.reading .playpane{flex:1 1 auto;min-height:0;overflow:hidden}
+ .stage.reading .qzone{flex:0 1 auto;max-height:23dvh;overflow:auto;padding:20px 8px 4px}
+ .stage.reading .tiles{grid-template-columns:1fr;grid-auto-rows:min-content;height:auto;min-height:0;max-height:42dvh;flex:0 1 auto;overflow-y:auto;overflow-x:hidden;align-content:start;gap:8px}
+ .stage.reading .tile{box-sizing:border-box;width:100%;height:auto;min-height:52px;max-height:none;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25;padding:12px 42px 12px 12px;text-align:left;justify-content:flex-start;align-items:center}
+ .stage.reading .tile>span:not(.n){display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .stage.reading .playpane>div:last-child{flex:0 0 auto;padding-bottom:env(safe-area-inset-bottom,4px)}
+}
 </style></head><body>
 <div class="wrap">
 <div class="topbar">
