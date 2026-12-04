@@ -1601,9 +1601,18 @@ const Loader={
   return tokens.map(w=>(w.red?RED_MARK:'')+normalizePhysicsText(w.text)).join(' ');
  },
  pdfText(items){
-  const a=items.filter(it=>it.str&&it.str.trim()).map(it=>({...it,x0:it.transform[4],y:it.transform[5],x1:it.transform[4]+it.width,h:it.height||10}));
-  if(!a.length)return'';
-  const fontH=quantileNum(a.map(it=>it.h),.75)||10,rows=[];
+  const raw=items.filter(it=>it.str&&it.str.trim()).map(it=>({...it,x0:it.transform[4],y:it.transform[5],x1:it.transform[4]+it.width,h:it.height||10}));
+  if(!raw.length)return'';
+  const fontH=quantileNum(raw.map(it=>it.h),.75)||10,rows=[];
+  // Gộp các mẩu chữ NHỎ liền nhau trên cùng một dòng (vd tử số "λ" + ".a" -> "λ.a"),
+  // để cả cụm được ghép đúng vào phân số thay vì bị bỏ rơi lên dòng khác.
+  const a=[];
+  for(const it of [...raw].sort((p,q)=>q.y-p.y||p.x0-q.x0)){
+   const prev=a[a.length-1],small=it.h<fontH*.97;
+   if(prev&&prev._small&&small&&Math.abs(prev.y-it.y)<=.6&&Math.abs(prev.h-it.h)<=1&&it.x0-prev.x1<=fontH*.25&&it.x0>=prev.x1-fontH*.2&&!/\s/.test(it.str.trim()+prev.str.trim())){
+    prev.str=prev.str.trim()+it.str.trim();prev.x1=Math.max(prev.x1,it.x1);prev.width=prev.x1-prev.x0;prev.ink=(prev.ink||0)+(it.ink||0);prev.rd=(prev.rd||0)+(it.rd||0);continue}
+   a.push({...it,_small:small});
+  }
   a.sort((x,y)=>y.y-x.y||x.x0-y.x0).forEach(it=>{let row=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(1.2,fontH*.18));if(!row){row={y:it.y,items:[]};rows.push(row)}row.items.push(it);row.y=medianNum(row.items.map(x=>x.y))});
   // PDF text layers often encode a stacked fraction as two ordinary text items
   // on separate baselines. Rejoin the pair at the formula row between them.
@@ -1618,7 +1627,8 @@ const Loader={
     if(overlap<minWidth*.45||center>fontH*.55)continue;
     const mid=(top.y+bottom.y)/2,row=rows.map(r=>({r,d:Math.abs(r.y-mid)})).filter(x=>x.d<=fontH*.3&&x.r.items.some(it=>it!==top&&it!==bottom)).sort((x,y)=>x.d-y.d)[0]?.r;
     if(!row)continue;
-    const left=Math.min(top.x0,bottom.x0),scriptPair=row.items.some(it=>it!==top&&it!==bottom&&/[A-Za-zΑ-Ωα-ω]$/.test(it.str.trim())&&it.x1<=left+fontH*.12&&left-it.x1<=fontH*.45);
+    // Cặp chỉ số trên+dưới (x₁²) nằm sát nhau; tử/mẫu phân số cách nhau gần một dòng -> không phải chỉ số
+    const left=Math.min(top.x0,bottom.x0),scriptPair=dy<fontH*.9&&row.items.some(it=>it!==top&&it!==bottom&&/[A-Za-zΑ-Ωα-ω]$/.test(it.str.trim())&&it.x1<=left+fontH*.12&&left-it.x1<=fontH*.45);
     if(scriptPair)continue;
     const right=Math.max(top.x1,bottom.x1),ink=(top.ink||0)+(bottom.ink||0),rd=(top.rd||0)+(bottom.rd||0);
     row.items.push({...top,str:`(${top.str.trim()}/${bottom.str.trim()})`,transform:[1,0,0,1,left,row.y],x0:left,x1:right,width:right-left,h:fontH,ink,rd,y:row.y,_fraction:true});
@@ -1631,7 +1641,8 @@ const Loader={
   for(const row of rows){
    for(const it of [...row.items]){
     if(it.str.trim().length>5||/\s/.test(it.str.trim())||it._fraction)continue;
-    const candidates=rows.filter(other=>other!==row&&Math.abs(other.y-row.y)<=fontH*.48).flatMap(other=>other.items.filter(base=>/[A-Za-zΑ-Ωα-ω]$/.test(base.str.trim())).map(base=>({other,base,gap:it.x0-(base.x0+base.width)}))).filter(x=>x.gap>=-fontH*.18&&x.gap<=fontH*.55).sort((x,y)=>Math.abs(x.other.y-row.y)-Math.abs(y.other.y-row.y));
+    // Gốc là chữ cái (d₂, v²) — hoặc là số/ngoặc nếu mẩu nhỏ nằm CAO hơn (số mũ: 3.10⁸, (a+b)²)
+    const candidates=rows.filter(other=>other!==row&&Math.abs(other.y-row.y)<=fontH*.48).flatMap(other=>other.items.filter(base=>/[A-Za-zΑ-Ωα-ω]$/.test(base.str.trim())||(/[\d)]$/.test(base.str.trim())&&row.y>other.y&&it.h<fontH*.9)).map(base=>({other,base,gap:it.x0-(base.x0+base.width)}))).filter(x=>x.gap>=-fontH*.18&&x.gap<=fontH*.55).sort((x,y)=>Math.abs(x.other.y-row.y)-Math.abs(y.other.y-row.y));
     if(candidates.length){const target=candidates[0];target.other.items.push(it);row.items=row.items.filter(x=>x!==it)}
    }
   }
@@ -1642,9 +1653,15 @@ const Loader={
  columnLines(rows,fontH){
   const out=[],isMarker=it=>/^\s*\*?[A-F][.)](\s|$)/.test(it.str),startsQ=r=>/^\s*(Câu|Question|Bài)\s*\d/i.test([...r.items].sort((a,b)=>a.x0-b.x0).map(i=>i.str).join(''));
   for(let i=0;i<rows.length;i++){
-   const r=rows[i],marks=r.items.filter(isMarker).sort((a,b)=>a.x0-b.x0);
+   const r=rows[i];
+   // Các đáp án cùng một hàng nhưng lệch nhau vài điểm ảnh (A,C cao hơn B,D chút xíu) bị tách thành 2 hàng:
+   // gom lại thành một cụm để giữ đúng thứ tự A, B, C, D.
+   const cluster=[r];
+   if(r.items.some(isMarker))while(i+cluster.length<rows.length){const n=rows[i+cluster.length];if(r.y-n.y<=fontH*.5&&n.items.some(isMarker))cluster.push(n);else break}
+   const marks=cluster.flatMap(c=>c.items.filter(isMarker)).sort((a,b)=>a.x0-b.x0);
    const cols=marks.filter((m,k)=>k===0||m.x0-marks[k-1].x0>fontH*3).map(m=>m.x0);
    if(cols.length<2){out.push(this.mathLine(r.items,r.y,fontH));continue}
+   i+=cluster.length-1;
    const colOf=it=>{let c=0;cols.forEach((x,k)=>{if(it.x0>=x-fontH*.5)c=k});return c};
    const groups=cols.map(()=>[]);
    const add=(row)=>{const parts=cols.map(()=>[]);row.items.forEach(it=>parts[colOf(it)].push(it));parts.forEach((p,k)=>{if(p.some(it=>it.str.trim()))groups[k].push(this.mathLine(p,row.y,fontH))})};
@@ -1652,7 +1669,8 @@ const Loader={
    const lead=r.items.filter(it=>it.x0<cols[0]-fontH*.5);
    if(lead.length)out.push(this.mathLine(lead,r.y,fontH));
    add({y:r.y,items:r.items.filter(it=>!lead.includes(it))});
-   let prevY=r.y;
+   cluster.slice(1).forEach(c=>add(c));
+   let prevY=Math.min(...cluster.map(c=>c.y));
    while(i+1<rows.length){
     const n=rows[i+1];
     const fits=n.items.every(it=>{const k=colOf(it);return k+1>=cols.length||it.x0+(it.width||0)<=cols[k+1]+fontH*.3});
@@ -1673,7 +1691,7 @@ const Loader={
     .sort((x,y)=>x.mid-y.mid||y.overlap-x.overlap);
    const pair=bottom[0];if(!pair||used.has(top))continue;
    const fracLeft=Math.min(top.x0,pair.it.x0);
-   const isScriptPair=items.some(it=>it.h>=fontH*.82&&/[A-Za-zΑ-Ωα-ω]$/.test(it.str.trim())&&it.x1<=fracLeft+fontH*.12&&fracLeft-it.x1<=fontH*.45&&Math.abs(it.y-baseline)<=fontH*.16);
+   const isScriptPair=(top.y-pair.it.y)<fontH*.9&&items.some(it=>it.h>=fontH*.82&&/[A-Za-zΑ-Ωα-ω]$/.test(it.str.trim())&&it.x1<=fracLeft+fontH*.12&&fracLeft-it.x1<=fontH*.45&&Math.abs(it.y-baseline)<=fontH*.16);
    if(isScriptPair)continue;
    const lo=pair.it;used.add(top);used.add(lo);
    const tx=top.str.trim(),lx=lo.str.trim(),x0=Math.min(top.x0,lo.x0),x1=Math.max(top.x1,lo.x1);
