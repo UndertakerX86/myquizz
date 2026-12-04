@@ -1367,16 +1367,42 @@ const Loader={
  pdfText(items){
   const a=items.filter(it=>it.str&&it.str.trim()).map(it=>({...it,x0:it.transform[4],y:it.transform[5],x1:it.transform[4]+it.width,h:it.height||10}));
   if(!a.length)return'';
-  const fontH=quantileNum(a.map(it=>it.h),.75)||10,normal=a.filter(it=>it.h>=fontH*.82),small=a.filter(it=>it.h<fontH*.82),rows=[];
-  normal.sort((x,y)=>y.y-x.y||x.x0-y.x0).forEach(it=>{let row=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(1.4,fontH*.19));if(!row){row={y:it.y,items:[]};rows.push(row)}row.items.push(it);row.y=medianNum(row.items.map(x=>x.y))});
-  small.forEach(it=>{
-   const row=rows.filter(r=>Math.abs(r.y-it.y)<=fontH*.92).sort((x,y)=>Math.abs(x.y-it.y)-Math.abs(y.y-it.y))[0];
-   if(row)row.items.push(it);else rows.push({y:it.y,items:[it]});
-  });
-  return rows.sort((x,y)=>y.y-x.y).map(r=>this.mathLine(r.items,r.y,fontH)).join('\n');
+  const fontH=quantileNum(a.map(it=>it.h),.75)||10,rows=[];
+  a.sort((x,y)=>y.y-x.y||x.x0-y.x0).forEach(it=>{let row=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(1.2,fontH*.18));if(!row){row={y:it.y,items:[]};rows.push(row)}row.items.push(it);row.y=medianNum(row.items.map(x=>x.y))});
+  // PDF text layers often encode a stacked fraction as two ordinary text items
+  // on separate baselines. Rejoin the pair at the formula row between them.
+  const consumed=new Set();
+  for(const top of a){
+   if(consumed.has(top)||top.str.trim().length>5||/\s/.test(top.str.trim()))continue;
+   for(const bottom of a){
+    if(bottom===top||consumed.has(bottom)||bottom.str.trim().length>5||/\s/.test(bottom.str.trim())||top.y<=bottom.y)continue;
+    const dy=top.y-bottom.y;if(dy<fontH*.22||dy>fontH*1.3)continue;
+    const overlap=Math.max(0,Math.min(top.x1,bottom.x1)-Math.max(top.x0,bottom.x0));
+    const minWidth=Math.min(top.x1-top.x0,bottom.x1-bottom.x0),center=Math.abs((top.x0+top.x1-bottom.x0-bottom.x1)/2);
+    if(overlap<minWidth*.45||center>fontH*.55)continue;
+    const mid=(top.y+bottom.y)/2,row=rows.map(r=>({r,d:Math.abs(r.y-mid)})).filter(x=>x.d<=fontH*.3&&x.r.items.some(it=>it!==top&&it!==bottom)).sort((x,y)=>x.d-y.d)[0]?.r;
+    if(!row)continue;
+    const left=Math.min(top.x0,bottom.x0),scriptPair=row.items.some(it=>it!==top&&it!==bottom&&/[A-Za-zΑ-Ωα-ω]$/.test(it.str.trim())&&it.x1<=left+fontH*.12&&left-it.x1<=fontH*.45);
+    if(scriptPair)continue;
+    const right=Math.max(top.x1,bottom.x1),ink=(top.ink||0)+(bottom.ink||0),rd=(top.rd||0)+(bottom.rd||0);
+    row.items.push({...top,str:`(${top.str.trim()}/${bottom.str.trim()})`,transform:[1,0,0,1,left,row.y],x0:left,x1:right,width:right-left,h:fontH,ink,rd,y:row.y,_fraction:true});
+    consumed.add(top);consumed.add(bottom);break;
+   }
+  }
+  for(const row of rows)row.items=row.items.filter(it=>!consumed.has(it));
+  // Join raised/lowered glyphs to their base even when the PDF keeps them at
+  // the same font size and places them on a nearby baseline.
+  for(const row of rows){
+   for(const it of [...row.items]){
+    if(it.str.trim().length>5||/\s/.test(it.str.trim())||it._fraction)continue;
+    const candidates=rows.filter(other=>other!==row&&Math.abs(other.y-row.y)<=fontH*.48).flatMap(other=>other.items.filter(base=>/[A-Za-zΑ-Ωα-ω]$/.test(base.str.trim())).map(base=>({other,base,gap:it.x0-(base.x0+base.width)}))).filter(x=>x.gap>=-fontH*.18&&x.gap<=fontH*.55).sort((x,y)=>Math.abs(x.other.y-row.y)-Math.abs(y.other.y-row.y));
+    if(candidates.length){const target=candidates[0];target.other.items.push(it);row.items=row.items.filter(x=>x!==it)}
+   }
+  }
+  return rows.filter(r=>r.items.length).sort((x,y)=>y.y-x.y).map(r=>this.mathLine(r.items,r.y,fontH)).join('\n');
  },
  mathLine(items,baseline,fontH){
-  const small=items.filter(it=>it.h<fontH*.82),used=new Set(),synthetic=[];
+  const small=items.filter(it=>it.h<fontH*.82||Math.abs(it.y-baseline)>fontH*.16),used=new Set(),synthetic=[];
   for(const top of small.filter(it=>it.y>baseline+fontH*.16)){
    const bottom=small.filter(it=>!used.has(it)&&it!==top&&it.y<baseline-fontH*.16)
     .map(it=>({it,overlap:Math.max(0,Math.min(top.x1,it.x1)-Math.max(top.x0,it.x0)),center:Math.abs((top.x0+top.x1-it.x0-it.x1)/2),mid:Math.abs((top.y+it.y)/2-baseline),dy:top.y-it.y}))
@@ -1392,9 +1418,9 @@ const Loader={
    synthetic.push({...top,str:`(${tx}/${lx})`,transform:[1,0,0,1,x0,baseline],x0,x1,width:x1-x0,h:fontH,ink,rd,y:baseline,_fraction:true});
   }
   let tokens=items.filter(it=>!used.has(it)).map(it=>({...it,str:it.str.trim()})).concat(synthetic);
-  const base=tokens.filter(it=>!it._fraction&&it.h>=fontH*.82).sort((x,y)=>x.x0-y.x0);
+  const base=tokens.filter(it=>!it._fraction&&it.h>=fontH*.82&&Math.abs(it.y-baseline)<=fontH*.16).sort((x,y)=>x.x0-y.x0);
   const attached=new Set(),suffixes=new Map(),suffixEnds=new Map();
-  for(const it of tokens.filter(x=>x.h<fontH*.82&&!used.has(x)).sort((x,y)=>x.x0-y.x0)){
+  for(const it of tokens.filter(x=>(x.h<fontH*.82||Math.abs(x.y-baseline)>fontH*.16)&&!used.has(x)).sort((x,y)=>x.x0-y.x0)){
    const candidates=base.map(b=>({b,gap:it.x0-b.x1,dist:Math.abs(it.x0-b.x1)})).filter(x=>x.gap>=-fontH*.18&&x.gap<=fontH*.55).sort((x,y)=>x.dist-y.dist);
    const target=candidates[0];if(!target)continue;
    const dx=it.y-baseline,script=/^max$/i.test(it.str)&&/[Vv]$/.test(target.b.str.trim())?'_':dx>fontH*.16?'^':dx<-fontH*.16?'_':'';
