@@ -1491,7 +1491,34 @@ const Loader={
     if(candidates.length){const target=candidates[0];target.other.items.push(it);row.items=row.items.filter(x=>x!==it)}
    }
   }
-  return rows.filter(r=>r.items.length).sort((x,y)=>y.y-x.y).map(r=>this.mathLine(r.items,r.y,fontH)).join('\n');
+  return this.columnLines(rows.filter(r=>r.items.length).sort((x,y)=>y.y-x.y),fontH).join('\n');
+ },
+ // Đáp án xếp nhiều cột (A cạnh B, C cạnh D): phần chữ bị xuống dòng của A nằm ở hàng dưới,
+ // đọc theo hàng ngang sẽ bị dính vào cuối B. Gom phần xuống dòng về đúng cột của nó.
+ columnLines(rows,fontH){
+  const out=[],isMarker=it=>/^\s*\*?[A-F][.)](\s|$)/.test(it.str),startsQ=r=>/^\s*(Câu|Question|Bài)\s*\d/i.test([...r.items].sort((a,b)=>a.x0-b.x0).map(i=>i.str).join(''));
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i],marks=r.items.filter(isMarker).sort((a,b)=>a.x0-b.x0);
+   const cols=marks.filter((m,k)=>k===0||m.x0-marks[k-1].x0>fontH*3).map(m=>m.x0);
+   if(cols.length<2){out.push(this.mathLine(r.items,r.y,fontH));continue}
+   const colOf=it=>{let c=0;cols.forEach((x,k)=>{if(it.x0>=x-fontH*.5)c=k});return c};
+   const groups=cols.map(()=>[]);
+   const add=(row)=>{const parts=cols.map(()=>[]);row.items.forEach(it=>parts[colOf(it)].push(it));parts.forEach((p,k)=>{if(p.some(it=>it.str.trim()))groups[k].push(this.mathLine(p,row.y,fontH))})};
+   // phần trước cột đầu tiên (vd "Câu 3." cùng hàng) giữ nguyên
+   const lead=r.items.filter(it=>it.x0<cols[0]-fontH*.5);
+   if(lead.length)out.push(this.mathLine(lead,r.y,fontH));
+   add({y:r.y,items:r.items.filter(it=>!lead.includes(it))});
+   let prevY=r.y;
+   while(i+1<rows.length){
+    const n=rows[i+1];
+    const fits=n.items.every(it=>{const k=colOf(it);return k+1>=cols.length||it.x0+(it.width||0)<=cols[k+1]+fontH*.3});
+    const txt=[...n.items].sort((a,b)=>a.x0-b.x0).map(x=>x.str).join('').trim();
+    if(prevY-n.y>fontH*2.2||!fits||startsQ(n)||n.items.some(isMarker)||/^(Phần|PHẦN|Part|[IVX]+\.|Đọc|Dọc|Lời giải|Giải thích|Đáp án)/u.test(txt))break;
+    add(n);prevY=n.y;i++;
+   }
+   groups.forEach(g=>{if(g.length)out.push(g.join(' '))});
+  }
+  return out;
  },
  mathLine(items,baseline,fontH){
   const small=items.filter(it=>it.h<fontH*.82||Math.abs(it.y-baseline)>fontH*.16),used=new Set(),synthetic=[];
