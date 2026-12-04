@@ -510,7 +510,8 @@ const Supa = {
   async lbAdd(row){await this.deviceCall('event',{target:'leaderboard',record:row})},
   async getTracking(){
     const [events,history]=await Promise.all([
-      this.api('quiz_live_sessions?select=session_id,data,updated_at&order=updated_at.desc',{admin:true}),
+      // Chỉ lấy sự kiện 24 giờ gần nhất (bảng có hàng nghìn dòng cũ; nạp hết mỗi 5 giây rất nặng)
+      this.api('quiz_live_sessions?select=session_id,data,updated_at&order=updated_at.desc&updated_at=gte.'+encodeURIComponent(new Date(Date.now()-864e5).toISOString()),{admin:true}),
       this.api('quiz_play_history?select=id,data,updated_at&order=updated_at.desc',{admin:true})
     ]);
     const latest=new Map();
@@ -982,18 +983,18 @@ const Tracker = {
       const tracking=await Supa.getTracking();
       remoteOk=true;
       const now=Date.now(),idleLimit=5*60*1000,liveRows=tracking.live.filter(r=>r.data?.status!=='ended');
-      const timedOut=[];
+      // Phiên bỏ dở (>5 phút không cập nhật): chỉ HIỂN THỊ tạm ở đây, việc ghi "kết thúc" do máy chủ làm
+      // bằng quyền admin (1 lệnh, tối đa 1 lần/phút) — không gửi từng phiên bằng mã thiết bị như trước (bị 403 liên tục).
+      const histIds=new Set(tracking.history.map(r=>r.id)),timedOut=[];
       for(const row of liveRows){
         const last=Date.parse(row.updated_at)||row.data.updatedAt||row.data.startedAt||now;
-        if(now-last<=idleLimit||this.expiringSessions.has(row.session_id))continue;
-        this.expiringSessions.add(row.session_id);
-        const data=row.data,record={...data,status:'incomplete',endedAt:now,duration:Math.max(1,Math.round((now-(data.startedAt||last))/1000))};
-        try{
-          await Supa.saveLive({...data,status:'ended',updatedAt:now});
-          try{await Supa.saveHistory(record);}catch(e){console.warn('Lịch sử phiên đã được ghi trước đó hoặc chưa lưu được:',e.message);}
-          timedOut.push(record);
-        }catch(e){console.warn('Không thể kết thúc phiên đã không hoạt động:',e.message);}
-        finally{this.expiringSessions.delete(row.session_id);}
+        if(now-last<=idleLimit||histIds.has(row.session_id))continue;
+        const data=row.data;
+        timedOut.push({...data,id:row.session_id,status:'incomplete',endedAt:last,duration:Math.max(1,Math.round((last-(data.startedAt||last))/1000))});
+      }
+      if(timedOut.length&&now-(this._lastStaleClose||0)>60000){
+        this._lastStaleClose=now;
+        Supa.deviceAdmin('admin_close_stale').catch(e=>console.warn('Không đóng được phiên bỏ dở:',e.message));
       }
       const activeRows=liveRows.filter(r=>now-(Date.parse(r.updated_at)||r.data.updatedAt||r.data.startedAt||now)<=idleLimit);
       this.cloudActive=Object.fromEntries(activeRows.map(r=>[r.session_id,{...r.data,id:r.session_id,updatedAt:Date.parse(r.updated_at)||r.data.updatedAt||Date.now()}]));
@@ -1779,13 +1780,15 @@ const Parser={
   const rx=/(?:^|\n)[ \t]*\x01?([a-d])[.)][ \t]*/g,hits=[];let m;
   while((m=rx.exec(b))){if(m[1]==='abcd'[hits.length])hits.push({p:m.index,e:rx.lastIndex})}
   if(hits.length<2)return null;
-  const stem=b.slice(0,hits[0].p).split(RED_MARK).join('').replace(/^\s*(?:Đ|D)[ọo]c[^:\n]*:\s*/iu,'').replace(/\s+/g,' ').trim();
+  // Câu Đúng/Sai không có phương án A–F: bỏ dấu "*" do bước tô đỏ gắn nhầm trước chữ in hoa (vd "biên độ bằng *A.")
+  const noStar=s=>s.replace(/(^|\s)\*(?=[A-F][.)])/g,'$1');
+  const stem=noStar(b.slice(0,hits[0].p).split(RED_MARK).join('').replace(/^\s*(?:Đ|D)[ọo]c[^:\n]*:\s*/iu,'')).replace(/\s+/g,' ').trim();
   const subs=hits.map((h,k)=>{
    let t=b.slice(h.e,k+1<hits.length?hits[k+1].p:b.length).split(RED_MARK).join(''),ans=null,mm;const r=/[(\[]\s*(Đ|Ð|D|S|Đúng|Sai)\s*[)\]]/giu;
    while((mm=r.exec(t)))ans={m:mm[0],v:/^(Đ|Ð|D|Đúng)$/iu.test(mm[1])};
    if(ans){t=t.replace(ans.m,' ');ans=ans.v}
    else{const r2=tfTailAnswer(t);t=r2.t;ans=r2.ans}
-   return{t:t.replace(/\s+/g,' ').trim(),ans};
+   return{t:noStar(t).replace(/\s+/g,' ').trim(),ans};
   });
   return{type:'tf',q:stem,subs,opts:[],ans:-1,exp:'',practice:false};
  },
@@ -2583,7 +2586,7 @@ function judge(timeout){
    beep([660,880]);
   }else{
    const ans=q.o.findIndex(o=>o.ok);
-   html=(timeout?'⏰ Hết giờ! ':'❌ Vẫn nhầm rồi! ')+`Đáp án đúng là <b>${L[ans]}</b>. Hệ thống sẽ hỏi lại câu này lần nữa nhé!`;
+   html=(timeout?'⏰ Hết giờ! ':'❌ Vẫn nhầm rồi! ')+`Đáp án đúng là ô <b>${ans+1}</b>: <b>${physicsHtml(q.o[ans].t)}</b>. Hệ thống sẽ hỏi lại câu này lần nữa nhé!`;
    G.retryQueue.push(q);
    beep([260,200]);
   }
@@ -2599,7 +2602,7 @@ function judge(timeout){
     G.mult=1;beep([660,880]);
    }else{
     const ans=q.o.findIndex(o=>o.ok);
-    html=(timeout?'⏰ Hết giờ! ':'❌ Chưa đúng. ')+`Đáp án đúng: <b>${L[ans]}</b>. `;
+    html=(timeout?'⏰ Hết giờ! ':'❌ Chưa đúng. ')+`Đáp án đúng: ô <b>${ans+1}</b> — <b>${physicsHtml(q.o[ans].t)}</b>. `;
     if(G.shield){G.shield=0;html+='🛡️ Khiên đã chặn việc trừ điểm!'}
     else{G.score=Math.max(0,G.score-20);html+='−20 điểm.'}
     if(!G.wrongBatch.some(x=>x.id===q.id)){
