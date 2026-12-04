@@ -343,6 +343,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
   </div>
   <p class="mut" style="margin-top:6px">Lướt xuống để xem toàn bộ danh sách câu hỏi hoặc bấm nhanh vào số thứ tự trên thanh điều hướng. Số có viền đỏ là câu chưa xác định được đáp án; hãy chọn đáp án đúng hoặc đánh dấu “Luyện tập”.</p>
   <div id="rmsg"></div><div id="rsum" class="mut"></div>
+  <div class="mut" style="font-size:.9em;margin:4px 0">✏️ Gõ công thức: <b>S_2</b> → S₂ (chỉ số dưới) · <b>x^2</b> → x² · <b>10^-19</b> → 10⁻¹⁹ · <b>a/b</b> hiện thành phân số khi chơi. Chỉ số là chữ thì gõ <b>v_max</b> hoặc <b>R_{td}</b>.</div>
  </div>
  <div class="card" id="rnav"></div>
  <div id="rlist"></div>
@@ -1924,6 +1925,22 @@ function renderReview(){
  observeReviewCards();
 }
 
+// Đổi ngay khi gõ: S_2 -> S₂, x^2 -> x², 10^-19 -> 10⁻¹⁹. Gõ tiếp số ngay sau ký tự nhỏ thì vẫn nhỏ (x²⁰, R₁₂).
+const PHYS_SUP_CH={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻'};
+const PHYS_SUB_CH={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};
+function physLiveConvert(el,e){
+ if(e.isComposing||(e.inputType&&!/^insert/.test(e.inputType)))return; // không đổi khi đang xóa
+ const v=el.value,pos=el.selectionStart??v.length;
+ let before=v.slice(0,pos);const after=v.slice(pos);
+ const ch=before.slice(-1),prev=before.slice(-2,-1);
+ if(e.data&&e.data.length===1){
+  if(/\d/.test(ch)&&/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/u.test(prev))before=before.slice(0,-1)+PHYS_SUP_CH[ch];
+  else if(/\d/.test(ch)&&/[₀₁₂₃₄₅₆₇₈₉]/u.test(prev))before=before.slice(0,-1)+PHYS_SUB_CH[ch];
+ }
+ before=physicsDisplayText(before);
+ if(before+after===v)return;
+ el.value=before+after;el.setSelectionRange(before.length,before.length);
+}
 $('#rlist').addEventListener('input',e=>{
  if(e.target.dataset.rd!==undefined){
   const g=reviewGroups[+e.target.dataset.rd];if(!g)return;
@@ -1933,6 +1950,7 @@ $('#rlist').addEventListener('input',e=>{
  }
  const c=e.target.closest('.q');if(!c)return;
  const idx=+c.dataset.i,q=deck.qs[idx],f=e.target.dataset.f;
+ if(['q','o','exp','st'].includes(f))physLiveConvert(e.target,e);
  if(f==='q')q.q=e.target.value;
  else if(f==='exp')q.exp=e.target.value;
  else if(f==='o')q.opts[+e.target.dataset.j]=e.target.value;
