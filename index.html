@@ -208,6 +208,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 #deviceList code{overflow-wrap:anywhere;word-break:break-word}
 .tile.sel{box-shadow:0 0 0 4px #fff,0 0 24px #ffe066;transform:translateY(-2px)}
 .qo select{margin-left:8px;font:inherit;padding:6px 8px;border-radius:8px}
+.qo .odel{flex:none;width:auto;padding:4px 10px;margin-left:4px}
 @media(max-width:640px){
  /* Normal multiple-choice: size the question block to its content and center it. */
  .stage:not(.reading){justify-content:center}
@@ -1588,6 +1589,7 @@ const Parser={
    let t=b.slice(h.e,k+1<hits.length?hits[k+1].p:b.length).split(RED_MARK).join(''),ans=null,mm;const r=/[(\[]\s*(Đ|Ð|D|S|Đúng|Sai)\s*[)\]]/giu;
    while((mm=r.exec(t)))ans={m:mm[0],v:/^(Đ|Ð|D|Đúng)$/iu.test(mm[1])};
    if(ans){t=t.replace(ans.m,' ');ans=ans.v}
+   else{const r2=tfTailAnswer(t);t=r2.t;ans=r2.ans}
    return{t:t.replace(/\s+/g,' ').trim(),ans};
   });
   return{type:'tf',q:stem,subs,opts:[],ans:-1,exp:'',practice:false};
@@ -1617,8 +1619,14 @@ const Parser={
   return{q:stem,opts,ans:opts.length>ans?ans:-1,exp,practice:false};
  }
 };
+// Đáp án Đúng/Sai viết ở cuối ý: "... li độ. Đ", "... – Sai", "...\tS"
+function tfTailAnswer(t){
+ const tail=t.match(/(?:\s|^)(Đúng|Sai|Đ|Ð)\s*[.;]?\s*$/u)||t.match(/(?:[.:;\-–—→|\t]\s*)(S)\s*[.;]?\s*$/u);
+ if(!tail)return{t,ans:null};
+ return{t:(t.slice(0,tail.index).replace(/[\s\-–—→|:]+$/u,'')+(/^\./.test(tail[0])?'.':'')).replace(/\s+/g,' ').trim(),ans:/^(Đ|Ð|Đúng)$/u.test(tail[1])}
+}
 const isWarn=q=>q.type==='tf'?(!q.q||q.subs.length<2||q.subs.some(x=>!x.t||x.ans==null)):(!q.q||q.opts.length<2||q.ans<0||q.opts.some(o=>!o));
-const TFROWS=q=>q.subs.map((x,j)=>`<div class="qo"><b>${'abcd'[j]||j+1}</b><input data-f="st" data-j="${j}" value="${esc(physicsDisplayText(x.t))}"><select data-f="sa" data-j="${j}" aria-label="Đúng hay sai"><option value="">?</option><option value="1" ${x.ans===true?'selected':''}>Đúng</option><option value="0" ${x.ans===false?'selected':''}>Sai</option></select></div>`).join('');
+const TFROWS=q=>q.subs.map((x,j)=>`<div class="qo"><b>${'abcd'[j]||j+1}</b><input data-f="st" data-j="${j}" value="${esc(physicsDisplayText(x.t))}"><select data-f="sa" data-j="${j}" aria-label="Đúng hay sai"><option value="">?</option><option value="1" ${x.ans===true?'selected':''}>Đúng</option><option value="0" ${x.ans===false?'selected':''}>Sai</option></select><button type="button" class="btn sm sec odel" data-act="dels" data-j="${j}" title="Xóa ý này" aria-label="Xóa ý ${'abcd'[j]||j+1}">✕</button></div>`).join('');
 
 /* ===== Mô-đun 3: Dữ liệu (Kho đề cộng đồng & Kho đề cá nhân không giới hạn câu) ===== */
 let deck={name:'',qs:[]};
@@ -1862,6 +1870,7 @@ function observeReviewCards(){
 }
 
 function openReview(msg){
+ (deck.qs||[]).forEach(q=>{if(q.type==='tf')(q.subs||[]).forEach(x=>{if(x.ans==null&&x.t){const r=tfTailAnswer(x.t);if(r.ans!==null){x.t=r.t;x.ans=r.ans}}})});
  rcur=0;
  renderReview();
  $('#rmsg').innerHTML=msg||'';
@@ -1897,9 +1906,9 @@ function renderReview(){
    <button class="btn sm sec" data-act="del">🗑 Xóa câu</button>
   </div>
   ${q.img?`<div><img src="${q.img}" alt="Hình minh hoạ" style="max-width:260px;max-height:160px;border-radius:8px;background:#fff"> <button class="btn sm sec" data-act="delimg">Xóa ảnh</button></div>`:''}${q.type==='tf'?'<b class="mut">Đề lớn (câu đúng/sai)</b>':''}<textarea data-f="q" aria-label="Nội dung câu hỏi">${esc(physicsDisplayText(q.q))}</textarea>${physicsPreviewMarkup(q.q,'q')}
-  ${q.type==='tf'?TFROWS(q):''}${(q.opts||[]).map((o,j)=>`<div class="qo"><input type="radio" name="a${i}" data-f="ans" value="${j}" ${q.ans===j?'checked':''} aria-label="Đáp án đúng ${L[j]}"><b>${L[j]}</b><input data-f="o" data-j="${j}" value="${esc(physicsDisplayText(o))}"></div>${physicsPreviewMarkup(o,`o:${j}`)}`).join('')}
+  ${q.type==='tf'?TFROWS(q):''}${(q.opts||[]).map((o,j)=>`<div class="qo"><input type="radio" name="a${i}" data-f="ans" value="${j}" ${q.ans===j?'checked':''} aria-label="Đáp án đúng ${L[j]}"><b>${L[j]}</b><input data-f="o" data-j="${j}" value="${esc(physicsDisplayText(o))}"><button type="button" class="btn sm sec odel" data-act="delo" data-j="${j}" title="Xóa lựa chọn này" aria-label="Xóa lựa chọn ${L[j]}">✕</button></div>${physicsPreviewMarkup(o,`o:${j}`)}`).join('')}
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
-   ${q.type==='tf'?'':'<button class="btn sm sec" data-act="addo">+ Lựa chọn</button>'}
+   ${q.type==='tf'?(q.subs.length<4?'<button class="btn sm sec" data-act="adds">+ Thêm ý</button>':''):'<button class="btn sm sec" data-act="addo">+ Lựa chọn</button>'}
    <label class="mut"><input type="checkbox" data-f="practice" style="width:auto" ${q.practice?'checked':''}> Luyện tập (không tính điểm)</label>
   </div>
   <textarea data-f="exp" placeholder="Giải thích (nếu có)" style="margin-top:6px">${esc(physicsDisplayText(q.exp))}</textarea>${physicsPreviewMarkup(q.exp,'exp')}</div>`;
@@ -1955,6 +1964,9 @@ $('#rlist').addEventListener('click',e=>{
  if(a==='del'){deck.qs.splice(i,1);rcur=Math.max(0,Math.min(rcur,deck.qs.length-1))}
  if(a==='delimg')delete deck.qs[i].img;
  if(a==='addo'&&deck.qs[i].opts.length<6)deck.qs[i].opts.push('');
+ if(a==='delo'){const q=deck.qs[i],j=+b.dataset.j;q.opts.splice(j,1);if(q.ans===j)q.ans=-1;else if(q.ans>j)q.ans--}
+ if(a==='adds'&&deck.qs[i].subs.length<4)deck.qs[i].subs.push({t:'',ans:null});
+ if(a==='dels')deck.qs[i].subs.splice(+b.dataset.j,1);
  renderReview();
 });
 
