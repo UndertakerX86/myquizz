@@ -1253,9 +1253,14 @@ function normalizePhysicsText(value){
  s=s.replace(/\^([0-9]+(?:[+-])?)/gu,(_,power)=>[...power].map(c=>superscript[c]||c).join(''));
  return s;
 }
+// Dùng cho ô nhập (không hiển thị được HTML): S_1 -> S₁, 10^-19 -> 10⁻¹⁹
 function physicsDisplayText(value){
- const superscript={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻'};
- return String(value??'').replace(/\^\s*([0-9]+(?:[+-])?)/gu,(_,power)=>[...power].map(c=>superscript[c]||c).join(''));
+ const sup={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻'};
+ const sub={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋'};
+ const map=(t,m)=>[...t].map(c=>m[c]).join('');
+ return String(value??'')
+  .replace(/\^\s*(?:\{\s*([+\-−]?\d+)\s*\}|\(\s*([+\-−]?\d+)\s*\)|([+\-−]?\d+(?:[+-](?!\d))?))/gu,(_,a,b,c)=>map(a??b??c,sup))
+  .replace(/(?<=[\p{L}\d)\]}'′])_(?:\{(\d+)\}|(\d+))/gu,(_,a,b)=>map(a??b,sub));
 }
 /* ---- Hiển thị công thức: phân số xếp tử/mẫu, số mũ <sup>, chỉ số dưới <sub> ---- */
 const PHYS_VFRAC={'½':'1/2','⅓':'1/3','⅔':'2/3','¼':'1/4','¾':'3/4','⅕':'1/5','⅖':'2/5','⅗':'3/5','⅘':'4/5','⅙':'1/6','⅚':'5/6','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
@@ -1626,7 +1631,7 @@ function tfTailAnswer(t){
  return{t:(t.slice(0,tail.index).replace(/[\s\-–—→|:]+$/u,'')+(/^\./.test(tail[0])?'.':'')).replace(/\s+/g,' ').trim(),ans:/^(Đ|Ð|Đúng)$/u.test(tail[1])}
 }
 const isWarn=q=>q.type==='tf'?(!q.q||q.subs.length<2||q.subs.some(x=>!x.t||x.ans==null)):(!q.q||q.opts.length<2||q.ans<0||q.opts.some(o=>!o));
-const TFROWS=q=>q.subs.map((x,j)=>`<div class="qo"><b>${'abcd'[j]||j+1}</b><input data-f="st" data-j="${j}" value="${esc(physicsDisplayText(x.t))}"><select data-f="sa" data-j="${j}" aria-label="Đúng hay sai"><option value="">?</option><option value="1" ${x.ans===true?'selected':''}>Đúng</option><option value="0" ${x.ans===false?'selected':''}>Sai</option></select><button type="button" class="btn sm sec odel" data-act="dels" data-j="${j}" title="Xóa ý này" aria-label="Xóa ý ${'abcd'[j]||j+1}">✕</button></div>`).join('');
+const TFROWS=q=>q.subs.map((x,j)=>`<div class="qo"><b>${'abcd'[j]||j+1}</b><input data-f="st" data-j="${j}" value="${esc(physicsDisplayText(x.t))}"><select data-f="sa" data-j="${j}" aria-label="Đúng hay sai"><option value="">?</option><option value="1" ${x.ans===true?'selected':''}>Đúng</option><option value="0" ${x.ans===false?'selected':''}>Sai</option></select><button type="button" class="btn sm sec odel" data-act="dels" data-j="${j}" title="Xóa ý này" aria-label="Xóa ý ${'abcd'[j]||j+1}">✕</button></div>${physicsPreviewMarkup(x.t,`st:${j}`)}`).join('');
 
 /* ===== Mô-đun 3: Dữ liệu (Kho đề cộng đồng & Kho đề cá nhân không giới hạn câu) ===== */
 let deck={name:'',qs:[]};
