@@ -1234,6 +1234,19 @@ $('#adminPubList').addEventListener('click', e => {
 
 /* ===== Mô-đun 1: Tải & đọc tệp (Bắt màu đỏ chuẩn cho cả PDF & DOCX) ===== */
 const WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const PHYS_SUPER=Object.fromEntries([...('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁿⁱ')].map((c,i)=>[c,['0','1','2','3','4','5','6','7','8','9','+','-','(',')','n','i'][i]]));
+const PHYS_SUB=Object.fromEntries([...('₀₁₂₃₄₅₆₇₈₉₊₋₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ')].map((c,i)=>[c,['0','1','2','3','4','5','6','7','8','9','+','-','(',')','a','e','h','i','j','k','l','m','n','o','p','r','s','t','u','v','x'][i]]));
+function normalizePhysicsText(value){
+ let s=String(value||'').normalize('NFC');
+ s=s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁿⁱ]+/gu,m=>'^'+[...m].map(c=>PHYS_SUPER[c]||c).join(''));
+ s=s.replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ]+/gu,m=>'_'+[...m].map(c=>PHYS_SUB[c]||c).join(''));
+ const fractions={'½':'(1/2)','⅓':'(1/3)','⅔':'(2/3)','¼':'(1/4)','¾':'(3/4)','⅕':'(1/5)','⅖':'(2/5)','⅗':'(3/5)','⅘':'(4/5)','⅙':'(1/6)','⅚':'(5/6)','⅛':'(1/8)','⅜':'(3/8)','⅝':'(5/8)','⅞':'(7/8)'};
+ s=s.replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/gu,c=>fractions[c]).replace(/⁄/g,'/').replace(/−/g,'-');
+ s=s.replace(/\b([Vv])\s*_?\s*max\b/giu,'$1_max').replace(/\s*\^\s*/g,'^').replace(/\s*_\s*(?=[A-Za-z0-9(])/g,'_');
+ return s;
+}
+function medianNum(a){a=a.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?a[a.length>>1]:0}
+function quantileNum(a,q=.75){a=a.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(a.length*q))]:0}
 function isRedCssColor(c){
  if(!c)return false;
  c=c.trim().toLowerCase();
@@ -1292,10 +1305,9 @@ const Loader={
    pdfjsLib.GlobalWorkerOptions.workerSrc=WORKER;
    const pdf=await pdfjsLib.getDocument({data:buf}).promise;let text='',empty=[],ocr=[];
    for(let p=1;p<=pdf.numPages;p++){
-    const page=await pdf.getPage(p),c=await page.getTextContent(),rows=new Map();
+    const page=await pdf.getPage(p),c=await page.getTextContent();
     await Loader.colors(page,c.items);
-    c.items.forEach(it=>{const y=Math.round(it.transform[5]/3.5);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(it)});
-    const t=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,r])=>Loader.line(r)).join('\n');
+    const t=Loader.pdfText(c.items);
     let t2=t;
     if(t.replace(/\s/g,'').length<15){try{$('#ptxt').textContent=`Trang ${p}/${pdf.numPages} không có lớp chữ, đang nhận dạng bằng OCR (lần đầu có thể mất vài chục giây)…`;t2=await Loader.ocr(page);ocr.push(p)}catch(e){console.warn(e)}if(t2.replace(/\s/g,'').length<15)empty.push(p)}
     text+=t2+'\n';prog(p/pdf.numPages)}
@@ -1322,21 +1334,81 @@ const Loader={
    }
    return{text:w.text.trim(),x0:b.x0,y0:b.y0,y1:b.y1,red:ink>4&&rd/ink>=0.2};
   });
-  const hs=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b),mh=hs[hs.length>>1]||20;
+  const hs=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b),mh=quantileNum(hs,.75)||20;
   ws.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));
   const rows=[];
   ws.forEach(w=>{const yc=(w.y0+w.y1)/2,r=rows[rows.length-1];
-   if(r&&Math.abs(yc-r.yc)<mh*.6){r.w.push(w);r.yc=(r.yc*(r.w.length-1)+yc)/r.w.length}else rows.push({yc,w:[w]})});
-  return rows.map(r=>r.w.sort((a,b)=>a.x0-b.x0).map(w=>(w.red?RED_MARK:'')+w.text).join(' ')).join('\n');
+   if(r&&Math.abs(yc-r.yc)<mh*.85){r.w.push(w);r.yc=(r.yc*(r.w.length-1)+yc)/r.w.length}else rows.push({yc,w:[w]})});
+  return rows.map(r=>Loader.ocrLine(r.w)).join('\n');
  },
- line(r){
-  r.sort((a,b)=>a.transform[4]-b.transform[4]);let s='',end=null;
-  for(const it of r){
+ ocrLine(words){
+  const rowH=quantileNum(words.map(w=>w.y1-w.y0),.75)||medianNum(words.map(w=>w.y1-w.y0)),main=words.filter(w=>w.y1-w.y0>=rowH*.82),small=words.filter(w=>w.y1-w.y0<rowH*.82),baseline=medianNum(main.map(w=>(w.y0+w.y1)/2)),used=new Set(),fractions=[];
+  for(const top of small.filter(w=>(w.y0+w.y1)/2<baseline-rowH*.14)){
+   const topY=(top.y0+top.y1)/2;
+   const pair=small.filter(w=>w!==top&&!used.has(w)&&(w.y0+w.y1)/2>baseline+rowH*.14).map(w=>({w,overlap:Math.max(0,Math.min(top.x1,w.x1)-Math.max(top.x0,w.x0)),center:Math.abs((top.x0+top.x1-w.x0-w.x1)/2),mid:Math.abs((topY+(w.y0+w.y1)/2)/2-baseline),dy:(w.y0+w.y1)/2-topY})).filter(x=>x.overlap>=Math.min(top.x1-top.x0,x.w.x1-x.w.x0)*.45&&x.center<=rowH*.55&&x.mid<=rowH*.25&&x.dy<=rowH*1.25).sort((x,y)=>x.mid-y.mid||y.overlap-x.overlap)[0];
+   if(!pair)continue;
+   const left=Math.min(top.x0,pair.w.x0),scriptPair=main.some(w=>/[A-Za-zΑ-Ωα-ω]$/.test(w.text.trim())&&w.x1<=left+rowH*.12&&left-w.x1<=rowH*.45);
+   if(scriptPair)continue;
+   used.add(top);used.add(pair.w);fractions.push({text:`(${top.text}/${pair.w.text})`,x0:left,x1:Math.max(top.x1,pair.w.x1),y0:baseline-rowH/2,y1:baseline+rowH/2,red:top.red||pair.w.red});
+  }
+  const tokens=[];
+  for(const w of [...words.filter(w=>!used.has(w)),...fractions].sort((a,b)=>Math.abs(a.x0-b.x0)>.12*rowH?a.x0-b.x0:Math.abs((a.y0+a.y1)/2-baseline)-Math.abs((b.y0+b.y1)/2-baseline))){
+   if(fractions.includes(w)){tokens.push({...w});continue}
+   const prev=tokens[tokens.length-1],h=w.y1-w.y0,gap=prev?w.x0-prev.x1:Infinity;
+   if(prev&&h<rowH*.82&&gap<Math.max(5,rowH*.55)){
+    if(w.y1<prev.y1-rowH*.12){prev.text+='^'+w.text;prev.scriptEnd=Math.max(prev.scriptEnd||prev.x1,w.x1);continue}
+    if(w.y0>prev.y0+rowH*.12){prev.text+='_'+w.text;prev.scriptEnd=Math.max(prev.scriptEnd||prev.x1,w.x1);continue}
+   }
+   tokens.push({...w});
+  }
+  tokens.forEach(w=>{if(w.scriptEnd)w.x1=Math.max(w.x1,w.scriptEnd)});
+  return tokens.map(w=>(w.red?RED_MARK:'')+normalizePhysicsText(w.text)).join(' ');
+ },
+ pdfText(items){
+  const a=items.filter(it=>it.str&&it.str.trim()).map(it=>({...it,x0:it.transform[4],y:it.transform[5],x1:it.transform[4]+it.width,h:it.height||10}));
+  if(!a.length)return'';
+  const fontH=quantileNum(a.map(it=>it.h),.75)||10,normal=a.filter(it=>it.h>=fontH*.82),small=a.filter(it=>it.h<fontH*.82),rows=[];
+  normal.sort((x,y)=>y.y-x.y||x.x0-y.x0).forEach(it=>{let row=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(1.4,fontH*.19));if(!row){row={y:it.y,items:[]};rows.push(row)}row.items.push(it);row.y=medianNum(row.items.map(x=>x.y))});
+  small.forEach(it=>{
+   const row=rows.filter(r=>Math.abs(r.y-it.y)<=fontH*.92).sort((x,y)=>Math.abs(x.y-it.y)-Math.abs(y.y-it.y))[0];
+   if(row)row.items.push(it);else rows.push({y:it.y,items:[it]});
+  });
+  return rows.sort((x,y)=>y.y-x.y).map(r=>this.mathLine(r.items,r.y,fontH)).join('\n');
+ },
+ mathLine(items,baseline,fontH){
+  const small=items.filter(it=>it.h<fontH*.82),used=new Set(),synthetic=[];
+  for(const top of small.filter(it=>it.y>baseline+fontH*.16)){
+   const bottom=small.filter(it=>!used.has(it)&&it!==top&&it.y<baseline-fontH*.16)
+    .map(it=>({it,overlap:Math.max(0,Math.min(top.x1,it.x1)-Math.max(top.x0,it.x0)),center:Math.abs((top.x0+top.x1-it.x0-it.x1)/2),mid:Math.abs((top.y+it.y)/2-baseline),dy:top.y-it.y}))
+    .filter(x=>x.overlap>=Math.min(top.x1-top.x0,x.it.x1-x.it.x0)*.45&&x.center<=fontH*.55&&x.mid<=fontH*.28&&x.dy<=fontH*1.25)
+    .sort((x,y)=>x.mid-y.mid||y.overlap-x.overlap);
+   const pair=bottom[0];if(!pair||used.has(top))continue;
+   const fracLeft=Math.min(top.x0,pair.it.x0);
+   const isScriptPair=items.some(it=>it.h>=fontH*.82&&/[A-Za-zΑ-Ωα-ω]$/.test(it.str.trim())&&it.x1<=fracLeft+fontH*.12&&fracLeft-it.x1<=fontH*.45&&Math.abs(it.y-baseline)<=fontH*.16);
+   if(isScriptPair)continue;
+   const lo=pair.it;used.add(top);used.add(lo);
+   const tx=top.str.trim(),lx=lo.str.trim(),x0=Math.min(top.x0,lo.x0),x1=Math.max(top.x1,lo.x1);
+   const ink=(top.ink||0)+(lo.ink||0),rd=(top.rd||0)+(lo.rd||0);
+   synthetic.push({...top,str:`(${tx}/${lx})`,transform:[1,0,0,1,x0,baseline],x0,x1,width:x1-x0,h:fontH,ink,rd,y:baseline,_fraction:true});
+  }
+  let tokens=items.filter(it=>!used.has(it)).map(it=>({...it,str:it.str.trim()})).concat(synthetic);
+  const base=tokens.filter(it=>!it._fraction&&it.h>=fontH*.82).sort((x,y)=>x.x0-y.x0);
+  const attached=new Set(),suffixes=new Map(),suffixEnds=new Map();
+  for(const it of tokens.filter(x=>x.h<fontH*.82&&!used.has(x)).sort((x,y)=>x.x0-y.x0)){
+   const candidates=base.map(b=>({b,gap:it.x0-b.x1,dist:Math.abs(it.x0-b.x1)})).filter(x=>x.gap>=-fontH*.18&&x.gap<=fontH*.55).sort((x,y)=>x.dist-y.dist);
+   const target=candidates[0];if(!target)continue;
+   const dx=it.y-baseline,script=/^max$/i.test(it.str)&&/[Vv]$/.test(target.b.str.trim())?'_':dx>fontH*.16?'^':dx<-fontH*.16?'_':'';
+   if(script){if(!suffixes.has(target.b))suffixes.set(target.b,[]);suffixes.get(target.b).push({order:script.startsWith('_')?0:1,text:script+it.str});suffixEnds.set(target.b,Math.max(suffixEnds.get(target.b)||target.b.x1,it.x1));attached.add(it)}
+  }
+  for(const [b,scripts] of suffixes){b.str+=scripts.sort((x,y)=>x.order-y.order).map(x=>x.text).join('');b.x1=Math.max(b.x1,suffixEnds.get(b)||b.x1)}
+  tokens=tokens.filter(it=>!attached.has(it)).sort((x,y)=>x.x0-y.x0);
+  let s='',end=null;
+  for(const it of tokens){
    if(!it.str)continue;
-   if(end!==null&&!s.endsWith(' ')&&!it.str.startsWith(' ')&&it.transform[4]-end>Math.max(1,(it.height||10)*.18))s+=' ';
+   if(end!==null&&!s.endsWith(' ')&&!it.str.startsWith(' ')&&it.x0-end>Math.max(1,(it.h||fontH)*.18))s+=' ';
    const isRedItem=it.ink>4 && (it.rd/it.ink)>=0.20;
-   s+=(isRedItem?RED_MARK:'')+it.str;
-   end=it.transform[4]+it.width;
+   s+=(isRedItem?RED_MARK:'')+normalizePhysicsText(it.str);
+   end=it.x1;
   }
   return s;
  },
@@ -1371,7 +1443,7 @@ const Loader={
 /* ===== Mô-đun 2: Trích xuất câu hỏi ===== */
 const Parser={
  parse(text){
-  text=text.normalize('NFC')
+  text=normalizePhysicsText(text)
    .replace(/(^|\s)\x01\s*([A-F][.)])/g,'$1*$2')
    .replace(/(^|\s)([A-F][.)])\s*\x01/g,'$1*$2 ')
    .replace(/\r/g,'').replace(/[ \t\u00a0]+/g,' ').replace(/^.*\bPage\s+\d+\s+of\s+\d+[ \t]*$/gim,'').replace(/^[ \t]*(?:trang[ \t]*)?\d+[ \t]*\/[ \t]*\d+[ \t]*$/gim,'');
