@@ -112,6 +112,9 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 .tile::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .35s}
 .tile>span{position:relative;z-index:1}.tile .n{z-index:1}.tile:active:not(:disabled){transform:scale(.97)}
 .tile.ok{animation:pulse .7s;box-shadow:0 0 0 4px #fff,0 0 30px #35d49a}.tile.ok::before{background:linear-gradient(#3ee08a,#0a8a45);opacity:1}
+.tf-res{display:block;width:fit-content;max-width:100%;margin:8px auto 0;padding:4px 12px;border-radius:999px;background:#0000004d;font-size:.72em;font-weight:600;line-height:1.35}
+.tf-res b{font-weight:800}
+@media(max-width:700px){.tf-res{margin-left:0}}
 .tile.bad{animation:tshake .45s;box-shadow:0 0 0 4px #fff}.tile.bad::before{background:linear-gradient(#ff5c5c,#b01622);opacity:1}
 .tile:focus{outline:none}.tile:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .gbot{display:flex;align-items:center;gap:10px;padding:6px 12px 12px;flex-wrap:wrap}
@@ -2681,7 +2684,9 @@ function judgeTF(timeout,q,isRetry){
  $$('#gopts .tile').forEach((b,j)=>{
   const x=q.subs[j],good=!!sel[j]===x.ok;b.disabled=true;b.classList.remove('sel');b.querySelector('.n').textContent=good?'✓':'✗';
   b.classList.add(q.prac?'dim':good?'ok':'bad');
-  if(!q.prac)b.querySelector('span:not(.n)').insertAdjacentHTML('beforeend',` <b>— ${x.ok?'ĐÚNG':'SAI'}</b>`)});
+  // Ghi rõ: người chơi đã chọn gì cho ý này, và đáp án thật của ý này là gì (màu ô = trả lời đúng/sai)
+  if(!q.prac){const picked=sel[j]?'Bạn chọn <b>Đúng</b>':'Bạn không chọn (tính là <b>Sai</b>)';
+   b.querySelector('span:not(.n)').insertAdjacentHTML('beforeend',`<span class="tf-res">${good?`✅ ${picked} — chính xác, ý này <b>${x.ok?'ĐÚNG':'SAI'}</b>`:`❌ ${picked} — nhưng ý này <b>${x.ok?'ĐÚNG':'SAI'}</b>`}</span>`)}});
  $('#gconf').hidden=true;
  if(q.exp)html+=`<br><small>💡 ${physicsHtml(q.exp)}</small>`;
  fb.innerHTML=html;fb.hidden=false;$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →';saveGameProgress();
