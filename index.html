@@ -371,7 +371,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
    <li>Giới hạn vật phẩm: nhân điểm tối đa ×3 cho câu kế tiếp; khiên tối đa 1; cộng giờ tối đa +10 giây.</li></ul>
   <table><tr><th>Độ hiếm</th><th>Vật phẩm</th><th>Tác dụng</th><th>Xác suất</th></tr><tbody id="gtab"></tbody></table></div>
  <div class="card row-grid">
-  <label>Giây mỗi câu<select id="sec"><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label>
+  <label>Giây mỗi câu<select id="sec"><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select><span class="mut" id="secLbHint" style="display:block;font-size:.8em;font-weight:normal;margin-top:4px"></span></label>
   <label><input type="checkbox" id="shQ" checked style="width:auto"> Xáo câu hỏi</label>
   <label><input type="checkbox" id="shO" style="width:auto"> Xáo đáp án</label>
   <label><input type="checkbox" id="snd" checked style="width:auto"> Hiệu ứng âm thanh</label>
@@ -1941,6 +1941,10 @@ const Decks={
     await BigStore.set(this.KEY,a);
   }
 };
+// Bảng xếp hạng chỉ nhận ván chơi đặt thời gian mỗi câu DƯỚI mức này (giây)
+const LB_MAX_SEC=30;
+function updateSecLbHint(){const v=+$('#sec').value,h=$('#secLbHint');if(h)h.textContent=v<LB_MAX_SEC?'🏆 Có ghi bảng xếp hạng':`⚠️ Không ghi bảng xếp hạng (cần dưới ${LB_MAX_SEC} giây)`;if(h)h.style.color=v<LB_MAX_SEC?'':'var(--warn)'}
+$('#sec').addEventListener('change',updateSecLbHint);updateSecLbHint();
 const LB={
   rows:null,ok:false,err:'',sel:'',last:'',
   get:()=>Store.get('qz.lb',[]),
@@ -1950,7 +1954,7 @@ const LB={
     Store.set('qz.lb',a.slice(0,100));
     this.last=e.deck||'';this.sel=this.last;
     if(e.bot)return;
-    Supa.lbAdd({deck_name:e.deck||'(không tên)',name:String(e.name||'Ẩn danh').slice(0,30),score:Math.round(e.score),time_sec:Math.round(e.time),correct:e.ok??null,total:e.sc??null})
+    Supa.lbAdd({deck_name:e.deck||'(không tên)',name:String(e.name||'Ẩn danh').slice(0,30),score:Math.round(e.score),time_sec:Math.round(e.time),correct:e.ok??null,total:e.sc??null,sec_per_q:e.sec})
       .then(()=>this.load()).catch(err=>console.warn('Không gửi được điểm lên bảng xếp hạng:',err.message));
   },
   async load(){
@@ -2732,10 +2736,11 @@ function finish(){
  Tracker.endSession(G.sessionId, 'completed');
 
  const time=Math.round((Date.now()-G.t0)/1000),acc=G.sc?G.ok/G.sc:0;
- LB.add({name:G.name,score:G.score,time,deck:G.deckName,ok:G.ok,sc:G.sc});
+ const lbOk=+G.sec<LB_MAX_SEC;
+ if(lbOk)LB.add({name:G.name,score:G.score,time,deck:G.deckName,ok:G.ok,sc:G.sc,sec:+G.sec});
  const[em,rk]=acc>=.9?['🏆','Xuất sắc! Bạn nắm bài rất chắc.']:acc>=.7?['🎉','Rất tốt! Chỉ cần ôn thêm vài chỗ nữa.']:acc>=.5?['👍','Khá ổn! Hãy xem lại các câu sai và chơi lại nhé.']:['💪','Cố lên! Ôn lại đề cương rồi thử lại, bạn sẽ tiến bộ nhanh.'];
  $('#rEmo').textContent=em;$('#rTitle').textContent=`${G.name}: ${G.score} điểm`;$('#rRemark').textContent=rk;
- $('#rStats').innerHTML=`<p>Đúng lượt đầu: <b>${G.ok}/${G.sc}</b> câu${G.retryTotal?` · Đã ôn lại: <b>${G.retryDone}/${G.retryTotal}</b> câu sai`:''} · Thời gian <b>${time}s</b></p>`;
+ $('#rStats').innerHTML=`<p>Đúng lượt đầu: <b>${G.ok}/${G.sc}</b> câu${G.retryTotal?` · Đã ôn lại: <b>${G.retryDone}/${G.retryTotal}</b> câu sai`:''} · Thời gian <b>${time}s</b></p>${lbOk?'':`<p class="msg info">ℹ️ Ván này đặt <b>${G.sec} giây/câu</b> nên không được ghi lên bảng xếp hạng. Chỉ những ván chọn dưới ${LB_MAX_SEC} giây mỗi câu mới được xếp hạng.</p>`}`;
  $$('.lbbox').forEach(b=>b.innerHTML=LB.html());beep([523,659,784,1047]);show('result');
 }
 
