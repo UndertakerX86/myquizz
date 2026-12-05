@@ -104,6 +104,14 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 .fb{width:min(1000px,100%);border-radius:14px;padding:12px 16px;text-align:center;background:#ffffff22;animation:fbin .4s backwards}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:12px;padding:12px;height:44vh;height:44dvh;min-height:190px;max-height:480px}
 .tile{position:relative;border:0;border-radius:14px;color:#fff;font:inherit;font-size:clamp(.95rem,2.6vw,1.8rem);font-weight:600;padding:14px 40px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;box-shadow:inset 0 3px 0 #ffffff55,0 6px 0 #0004;transition:transform .2s,opacity .35s,filter .35s;animation:rise .55s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--d,0)*70ms + 120ms)}
+.tiles.tf .tile{font-size:clamp(.95rem,2.2vw,1.4rem)}
+/* Máy tính: ý dài (Đúng/Sai) không được tràn ra che nút Xác nhận / Tiếp — khung tự cao thêm rồi cuộn bên trong */
+@media(min-width:821px){
+ .stage:not(.split) .tiles{height:auto;min-height:min(36dvh,420px);max-height:62dvh;overflow-y:auto;overscroll-behavior:contain;flex:0 1 auto}
+ .stage:not(.split) .qzone{flex:1 1 auto;min-height:0;padding-top:clamp(26px,6vh,90px)}
+ .stage:not(.split) .playpane>div:last-child{flex:0 0 auto}
+ .gbot{flex:0 0 auto}
+}
 .tile:nth-child(6n+1){background:linear-gradient(#bcb800,#5e5a00)}.tile:nth-child(6n+2){background:linear-gradient(#b56cff,#6a1fc0)}.tile:nth-child(6n+3){background:linear-gradient(#ff6b6b,#b5202b)}.tile:nth-child(6n+4){background:linear-gradient(#4aa8ff,#1b55b8)}.tile:nth-child(6n+5){background:linear-gradient(#3dd68c,#0c7a48)}.tile:nth-child(6n){background:linear-gradient(#ffa23d,#b85a06)}
 .tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
 .tile:hover:not(:disabled){transform:translateY(-3px)}
@@ -2557,7 +2565,7 @@ function ask(resume=false){
  else{G.lock=false;G.busy=false;G.tsel=Array.isArray(G.tsel)?G.tsel:[]}
  $('#stage').classList.remove('out');
  applyReading(q);
- $('#gconf').hidden=q.type!=='tf';
+ $('#gconf').hidden=q.type!=='tf';$('#gopts').classList.toggle('tf',q.type==='tf');
  $('#gq').innerHTML=physicsHtml(q.type==='tf'?'Bấm chọn các ý ĐÚNG rồi bấm Xác nhận (ý không chọn = Sai)':q.q);
  $('#gopts').innerHTML=(q.type==='tf'?q.subs.map((x,j)=>({t:'abcd'[j]+') '+x.t})):q.o).map((o,j)=>`<button class="tile" data-j="${j}" style="--d:${j}"><span class="n">${j+1}</span><span>${physicsHtml(o.t)}</span></button>`).join('');
  if(resume&&q.type==='tf')$$('#gopts .tile').forEach((b,j)=>{if(G.tsel[j]){b.classList.add('sel');b.querySelector('.n').textContent='✓'}});
@@ -2654,7 +2662,7 @@ function judge(timeout){
   else if(j===G.sel){b.classList.add('bad');n.textContent='✗'}
   else b.classList.add('dim')});
  if(q.exp)html+=`<br><small>💡 ${physicsHtml(q.exp)}</small>`;
- fb.innerHTML=html;fb.hidden=false;saveGameProgress();
+ fb.innerHTML=html;fb.hidden=false;requestAnimationFrame(()=>{const z=fb.parentElement;if(z&&z.scrollHeight>z.clientHeight)z.scrollTop+=fb.getBoundingClientRect().bottom-z.getBoundingClientRect().bottom+8});saveGameProgress();
  if(q.exp){$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →'}
  clearTimeout(G.adv);G.adv=setTimeout(next,RM?900:q.exp?3200:1100);hud();
 }
@@ -2689,7 +2697,7 @@ function judgeTF(timeout,q,isRetry){
    b.querySelector('span:not(.n)').insertAdjacentHTML('beforeend',`<span class="tf-res">${good?`✅ ${picked} — chính xác, ý này <b>${x.ok?'ĐÚNG':'SAI'}</b>`:`❌ ${picked} — nhưng ý này <b>${x.ok?'ĐÚNG':'SAI'}</b>`}</span>`)}});
  $('#gconf').hidden=true;
  if(q.exp)html+=`<br><small>💡 ${physicsHtml(q.exp)}</small>`;
- fb.innerHTML=html;fb.hidden=false;$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →';saveGameProgress();
+ fb.innerHTML=html;fb.hidden=false;requestAnimationFrame(()=>{const z=fb.parentElement;if(z&&z.scrollHeight>z.clientHeight)z.scrollTop+=fb.getBoundingClientRect().bottom-z.getBoundingClientRect().bottom+8});$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →';saveGameProgress();
  clearTimeout(G.adv);G.adv=setTimeout(next,RM?1500:6000);hud();
 }
 
