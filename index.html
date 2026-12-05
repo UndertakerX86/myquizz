@@ -235,7 +235,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 </div>
 
 <section id="home" class="scr">
- <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" style="margin-top:10px"><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
+ <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" id="deviceApplyRow" style="margin-top:10px" hidden><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
 
  <!-- Mục 1: Bộ đề cộng đồng (mọi người xem; quản trị viên đăng nhập để chỉnh sửa) -->
  <div class="card pub-card">
@@ -295,7 +295,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 
  <div class="stats-grid" id="adminStats"></div>
 
- <div class="card"><div class="row"><div><h2 style="margin:0">📱 Thiết bị người chơi</h2><p class="mut" style="margin:4px 0">Tích chọn nhiều thiết bị để duyệt/khóa cùng lúc. Danh sách tự cập nhật mà không làm nhảy trang.</p></div><div class="row" style="justify-content:flex-end"><label class="mut">Giới hạn mỗi người chơi <input id="deviceMax" type="number" min="1" max="20" value="3" style="width:70px"></label><button class="btn sm" id="saveDeviceMax">Lưu</button><button class="btn sm sec" id="refreshDeviceList">↻ Làm mới</button></div></div><div class="class-code-box"><b>🔑 Mã lớp tự duyệt</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="classCode" maxlength="32" autocomplete="off" placeholder="VD: VL11A" style="width:170px;text-transform:uppercase"><button class="btn sm sec" id="genClassCode" type="button">🎲 Tạo mã</button><button class="btn sm" id="saveClassCode" type="button">Lưu mã</button><button class="btn sm sec" id="offClassCode" type="button">Tắt</button></div><p class="mut" id="classCodeState" style="margin:6px 0 0">Đang tải…</p><p class="mut" style="margin:2px 0 0;font-size:.85em">Gửi mã cho học sinh: khi xin duyệt, nhập đúng mã sẽ được vào chơi ngay (vẫn tính giới hạn số máy). Lộ mã thì đổi mã mới hoặc bấm Tắt.</p></div><div id="deviceTabs" role="tablist" aria-label="Lọc trạng thái thiết bị"></div><input id="deviceSearch" type="search" placeholder="🔎 Tìm theo tên trên web, tên thật hoặc mã thiết bị…" style="margin-bottom:10px"><div id="deviceMsg" class="msg info" hidden></div><div id="deviceRows" aria-live="polite"></div></div>
+ <div class="card"><div class="row"><div><h2 style="margin:0">📱 Thiết bị người chơi</h2><p class="mut" style="margin:4px 0">Tích chọn nhiều thiết bị để duyệt/khóa cùng lúc. Danh sách tự cập nhật mà không làm nhảy trang.</p></div><div class="row" style="justify-content:flex-end"><label class="mut">Giới hạn mỗi người chơi <input id="deviceMax" type="number" min="1" max="20" value="3" style="width:70px"></label><button class="btn sm" id="saveDeviceMax">Lưu</button><button class="btn sm sec" id="refreshDeviceList">↻ Làm mới</button></div></div><div class="class-code-box"><b>🛡️ Duyệt thiết bị</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="gateToggle" type="button" disabled>Đang tải…</button><span class="mut" id="gateState"></span></div></div><div class="class-code-box"><b>🔑 Mã lớp tự duyệt</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="classCode" maxlength="32" autocomplete="off" placeholder="VD: VL11A" style="width:170px;text-transform:uppercase"><button class="btn sm sec" id="genClassCode" type="button">🎲 Tạo mã</button><button class="btn sm" id="saveClassCode" type="button">Lưu mã</button><button class="btn sm sec" id="offClassCode" type="button">Tắt</button></div><p class="mut" id="classCodeState" style="margin:6px 0 0">Đang tải…</p><p class="mut" style="margin:2px 0 0;font-size:.85em">Gửi mã cho học sinh: khi xin duyệt, nhập đúng mã sẽ được vào chơi ngay (vẫn tính giới hạn số máy). Lộ mã thì đổi mã mới hoặc bấm Tắt.</p></div><div id="deviceTabs" role="tablist" aria-label="Lọc trạng thái thiết bị"></div><input id="deviceSearch" type="search" placeholder="🔎 Tìm theo tên trên web, tên thật hoặc mã thiết bị…" style="margin-bottom:10px"><div id="deviceMsg" class="msg info" hidden></div><div id="deviceRows" aria-live="polite"></div></div>
 
  <!-- Quản lý Bộ đề cộng đồng -->
  <div class="card">
@@ -502,7 +502,7 @@ const Supa = {
     await this.deviceCall('event',{target:'live',record:session});
   },
   async deleteLive(id){
-    await this.deviceCall('event',{target:'delete_live',record:{id}});
+    await this.deviceCall('event',{target:'delete_live',record:{id,name:(typeof G!=='undefined'&&G&&G.name)||$('#name').value.trim()}});
   },
   async saveHistory(record){
     await this.deviceCall('event',{target:'history',record});
@@ -1150,8 +1150,13 @@ addEventListener('beforeunload', () => {
 });
 
 $('#bAdminTop').onclick = () => Tracker.openProtected();
-function setDeviceApplyState(status){
- const button=$('#bApplyDevice'),hint=$('#deviceApplyHint');
+let deviceGateOn=true;
+function setDeviceApplyState(status,gate){
+ const button=$('#bApplyDevice'),hint=$('#deviceApplyHint'),row=$('#deviceApplyRow');
+ if(gate!==undefined)deviceGateOn=gate!==false;
+ // Quản trị viên tắt duyệt thiết bị: ẩn hẳn phần xin duyệt (trừ máy đã bị khóa) để người chơi không hiểu lầm
+ row.hidden=!deviceGateOn&&status!=='blocked';
+ if(!deviceGateOn&&status==='blocked'){button.hidden=true;hint.textContent='Thiết bị này đã bị khóa. Hãy liên hệ quản trị viên.';return}
  if(status==='allowed'){button.hidden=true;hint.textContent='Thiết bị này đã được cấp quyền.';return}
  button.hidden=false;
  if(status==='pending'){button.textContent='✏️ Cập nhật đơn xin duyệt';hint.textContent='Đơn xin duyệt đang chờ quản trị viên xem xét.'}
@@ -1161,9 +1166,11 @@ function setDeviceApplyState(status){
 let lastDeviceStatus=null;
 async function refreshDeviceApplyState(){try{const d=await Supa.deviceCall('status');
  // Báo rõ cho người chơi khi vừa được duyệt (trước đó đang chờ / bị khóa)
- if(d.status==='allowed'&&lastDeviceStatus&&lastDeviceStatus!=='allowed'){$('#deviceNotice').hidden=true;beep([523,659,784]);uiAlert('🎉 Thiết bị đã được duyệt','Quản trị viên đã duyệt thiết bị này. Bạn có thể bắt đầu chơi ngay bây giờ!')}
- lastDeviceStatus=d.status;setDeviceApplyState(d.status)}catch(e){}}
-setInterval(()=>{if(!document.hidden&&!$('#home').hidden&&!$('#bApplyDevice').hidden)refreshDeviceApplyState()},15000);
+ if(d.status==='allowed'&&lastDeviceStatus&&lastDeviceStatus!=='allowed'){$('#deviceNotice').hidden=true;beep([523,659,784]);uiAlert('🎉 Đã có thể vào chơi',d.gate===false?'Quản trị viên đã mở cho mọi thiết bị vào chơi. Bạn có thể bắt đầu ngay bây giờ!':'Quản trị viên đã duyệt thiết bị này. Bạn có thể bắt đầu chơi ngay bây giờ!')}
+ if(d.status==='allowed')$('#deviceNotice').hidden=true;
+ lastDeviceStatus=d.status;setDeviceApplyState(d.status,d.gate!==false)}catch(e){$('#deviceApplyRow').hidden=false}}
+// Còn chờ duyệt, hoặc đang tắt duyệt (để biết khi admin bật lại) thì kiểm tra lại mỗi 15 giây
+setInterval(()=>{if(!document.hidden&&!$('#home').hidden&&(!deviceGateOn||!$('#bApplyDevice').hidden||$('#deviceApplyRow').hidden))refreshDeviceApplyState()},15000);
 $('#bApplyDevice').onclick=()=>{
  const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
  box.innerHTML=`<h2 style="margin-top:0">📩 Xin duyệt thiết bị</h2><p class="mut">Biệt danh trên web chỉ dùng khi chơi và hiển thị trên bảng xếp hạng; đơn này xét duyệt bằng tên thật.</p><form id="deviceApplyForm"><label for="deviceRealName"><b>Họ tên thật</b></label><input id="deviceRealName" maxlength="80" autocomplete="name" required placeholder="Nhập họ và tên thật của bạn"><p class="mut">Tên thật chỉ gửi cho quản trị viên để xác minh, không hiển thị công khai.</p>
@@ -1179,7 +1186,7 @@ $('#bApplyDevice').onclick=()=>{
   if(classCode&&!nick){uiAlert('Thiếu tên chơi','Dùng mã lớp thì cần nhập tên chơi (biệt danh) để vào chơi ngay.');$('#deviceNick').focus();return}
   submit.disabled=true;submit.textContent='Đang gửi…';
   try{
-   const d=await Supa.deviceCall('apply',{real_name:realName,player_name:nick||undefined,class_code:classCode||undefined});ov.hidden=true;lastDeviceStatus=d.status;setDeviceApplyState(d.status);
+   const d=await Supa.deviceCall('apply',{real_name:realName,player_name:nick||undefined,class_code:classCode||undefined});ov.hidden=true;lastDeviceStatus=d.status;setDeviceApplyState(d.status,d.gate!==false);
    if(d.auto){if(nick){$('#name').value=nick;Store.set('qz.name',nick)}beep([523,659,784]);uiAlert('🎉 Đã được duyệt bằng mã lớp',`Thiết bị đã được cấp quyền với tên chơi “${nick}”. Bạn có thể bắt đầu chơi ngay!`)}
    else if(d.status==='pending')uiAlert('Đã gửi đơn xin duyệt',d.note||'Thiết bị đang chờ quản trị viên xem xét. Bạn chưa cần bắt đầu ván chơi.');
    else if(d.status==='allowed')uiAlert('Thiết bị đã được cấp quyền','Thiết bị này đã được duyệt trước đó; bạn có thể tải lại trang và vào chơi.');
@@ -1195,6 +1202,18 @@ function deviceInfoText(){
  const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac OS X/.test(ua)?'Mac':/CrOS/.test(ua)?'Chromebook':/Linux/.test(ua)?'Linux':'';
  return os?`${br} · ${os}`:br;
 }
+let adminGateOn=true;
+function applyGateConfig(d){
+ if(d.gate_enabled===undefined)return;
+ adminGateOn=d.gate_enabled!==false;const b=$('#gateToggle');b.disabled=false;
+ b.textContent=adminGateOn?'⏸️ Tắt duyệt thiết bị':'▶️ Bật duyệt thiết bị';b.className='btn sm'+(adminGateOn?' sec':'');
+ $('#gateState').innerHTML=adminGateOn?'<b style="color:var(--ok)">Đang BẬT</b> — máy mới phải được duyệt (hoặc nhập mã lớp) mới chơi được.':'<b style="color:var(--warn)">Đang TẮT</b> — mọi thiết bị vào chơi ngay, người chơi không thấy phần xin duyệt. Máy đã khóa vẫn bị chặn.';
+}
+$('#gateToggle').onclick=()=>{const on=!adminGateOn;
+ uiConfirm(on?'Bật duyệt thiết bị':'Tắt duyệt thiết bị',on?'Sau khi bật, thiết bị chưa được duyệt sẽ phải gửi đơn và chờ bạn duyệt (hoặc nhập mã lớp). Bật?':'Sau khi tắt, MỌI thiết bị đều vào chơi được ngay, không cần duyệt; phần xin duyệt sẽ ẩn với người chơi. Thiết bị đã khóa vẫn bị chặn. Tắt?',async()=>{
+  const b=$('#gateToggle');b.disabled=true;
+  try{const d=await Supa.deviceAdmin('admin_config',{gate_enabled:on});applyGateConfig(d);deviceMsg(on?'Đã bật duyệt thiết bị.':'Đã tắt duyệt thiết bị — mọi người chơi vào được ngay.')}
+  catch(e){b.disabled=false;uiAlert('Không lưu được',e.message)}})};
 function applyClassCodeConfig(d){
  const inp=$('#classCode');if(!inp||document.activeElement===inp)return;
  inp.value=d.class_code||'';
@@ -1271,6 +1290,7 @@ async function loadDeviceAdmin(force=false){
   deviceMaxPerPlayer=d.max_devices||3;
   if(document.activeElement!==$('#deviceMax'))$('#deviceMax').value=deviceMaxPerPlayer;
   if(typeof applyClassCodeConfig==='function')applyClassCodeConfig(d);
+  if(typeof applyGateConfig==='function')applyGateConfig(d);
   const json=JSON.stringify(d.devices||[]);
   if(!force&&json===deviceAdminJson&&list._html&&!/Đang tải/.test(list._html))return;
   deviceAdminJson=json;deviceAdminRows=d.devices||[];
