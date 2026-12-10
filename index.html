@@ -1336,10 +1336,10 @@ let donateInfo={};
 function newDonateCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return 'UH'+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>a[x%a.length]).join('')}
 async function loadGoldBoard(){try{const d=await Supa.deviceCall('donate_board');const names=[...new Set((d.rows||[]).map(r=>r.player_name))];
  $('#goldList').innerHTML=names.length?names.map(n=>`<span>💛 ${esc(n)}</span>`).join(''):'<span class="mut" style="background:none;color:var(--mut);font-weight:600">Chưa có ai — hãy là người đầu tiên! 💛</span>'}catch(e){}}
-async function openDonate(){
+async function openDonate(intro){
  const ov=$('#modalOv'),box=$('#modalBox'),code=newDonateCode();ov.hidden=false;
  Supa.deviceCall('donate_info').then(d=>{donateInfo=d||{};const t=$('#donateNote');if(t&&d&&d.text){t.textContent=d.text;t.hidden=false}}).catch(()=>{});
- box.innerHTML=`<h2 style="margin-top:0;text-align:center">💖 Ủng hộ tác giả</h2><p class="mut" style="text-align:center;margin:0">Mở app Momo hoặc ngân hàng, quét mã bên dưới</p>
+ box.innerHTML=`<h2 style="margin-top:0;text-align:center">💖 Ủng hộ tác giả</h2>${typeof intro==='string'?`<p style="text-align:center;margin:0 0 6px">${intro}</p>`:''}<p class="mut" style="text-align:center;margin:0">Mở app Momo hoặc ngân hàng, quét mã bên dưới</p>
   <img class="donate-qr" alt="Mã QR ủng hộ" src="${DONATE_QR}"><p id="donateNote" style="text-align:center;white-space:pre-line;margin:4px 0" hidden></p>
   <p style="text-align:center;margin:10px 0 0"><b>Ghi mã này vào nội dung chuyển tiền</b> để tác giả biết bạn là ai:</p>
   <div class="donate-code"><b id="donCode">${code}</b><button class="btn sm sec" id="donCopy" type="button">📋 Chép</button></div>
@@ -1350,7 +1350,7 @@ async function openDonate(){
  $('#donateDone').onclick=async()=>{
   const name=$('#donName').value.replace(/\s+/g,' ').trim();if(!name){uiAlert('Thiếu tên','Hãy nhập tên để tác giả biết ai đã ủng hộ nhé.');$('#donName').focus();return}
   const b=$('#donateDone');b.disabled=true;b.textContent='Đang gửi…';
-  try{const c=browserCredentials();await Supa.deviceCall('donate_claim',{code,player_name:name,browser_id:c.id});ov.hidden=true;showThanks(code)}
+  try{const c=browserCredentials();await Supa.deviceCall('donate_claim',{code,player_name:name,browser_id:c.id});ov.hidden=true;Store.set('qz.donatedAt',Date.now());showThanks(code)}
   catch(e){b.disabled=false;b.textContent='💖 Mình đã chuyển';uiAlert('Chưa gửi được',e.message)}
  };
 }
@@ -1361,7 +1361,15 @@ function showThanks(code){
  const card=$('#thanksCard'),icons=['💖','💕','🎉','✨','🧋','🌟','💗'];
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<26;i++)setTimeout(()=>{const s=document.createElement('span');s.className='thanks-float';s.textContent=icons[i%icons.length];s.style.left=(Math.random()*92)+'%';s.style.animationDuration=(2.4+Math.random()*1.6)+'s';card.appendChild(s);setTimeout(()=>s.parentNode&&s.parentNode.removeChild(s),4200)},i*120);
 }
-$$('[data-donate]').forEach(b=>b.onclick=openDonate);
+$$('[data-donate]').forEach(b=>b.onclick=()=>openDonate());
+// Tự mời ủng hộ sau khi chơi xong: ván thứ 3, rồi cứ 4 ván một lần (7, 11, 15…).
+// Ai đã báo "Mình đã chuyển" thì 30 ngày sau mới mời lại.
+function maybeAskDonate(){
+ const n=(Store.get('qz.gamesDone',0)|0)+1;Store.set('qz.gamesDone',n);
+ if(n<3||(n-3)%4)return;
+ if(Date.now()-(Store.get('qz.donatedAt',0)||0)<30*864e5)return;
+ setTimeout(()=>{if(!$('#result').hidden&&$('#modalOv').hidden)openDonate(`🎉 Bạn đã chơi xong <b>${n} ván</b> rồi! Nếu thấy web giúp bạn ôn bài tốt hơn, ủng hộ tác giả một ly trà sữa nhé 🧋`)},1800);
+}
 $('#thanksHome').onclick=()=>show('home');
 // --- Quản trị: đối chiếu lượt báo ủng hộ ---
 let donRows=[],donTab='claimed',donAdminLoaded=false;
@@ -2852,7 +2860,7 @@ function finish(){
  const[em,rk]=acc>=.9?['🏆','Xuất sắc! Bạn nắm bài rất chắc.']:acc>=.7?['🎉','Rất tốt! Chỉ cần ôn thêm vài chỗ nữa.']:acc>=.5?['👍','Khá ổn! Hãy xem lại các câu sai và chơi lại nhé.']:['💪','Cố lên! Ôn lại đề cương rồi thử lại, bạn sẽ tiến bộ nhanh.'];
  $('#rEmo').textContent=em;$('#rTitle').textContent=`${G.name}: ${G.score} điểm`;$('#rRemark').textContent=rk;
  $('#rStats').innerHTML=`<p>Đúng lượt đầu: <b>${G.ok}/${G.sc}</b> câu${G.retryTotal?` · Đã ôn lại: <b>${G.retryDone}/${G.retryTotal}</b> câu sai`:''} · Thời gian <b>${time}s</b></p>${lbOk?'':`<p class="msg info">ℹ️ Ván này đặt <b>${G.sec} giây</b>/câu trắc nghiệm nên không được ghi lên bảng xếp hạng. Chỉ xếp hạng khi chọn dưới ${LB_MAX_SEC} giây/câu trắc nghiệm.</p>`}`;
- $$('.lbbox').forEach(b=>b.innerHTML=LB.html());beep([523,659,784,1047]);show('result');
+ $$('.lbbox').forEach(b=>b.innerHTML=LB.html());beep([523,659,784,1047]);show('result');maybeAskDonate();
 }
 
 (async function boot(){
