@@ -236,6 +236,27 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
  .stage.reading .tile>span:not(.n){display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
  .stage.reading .playpane>div:last-child{flex:0 0 auto;padding-bottom:env(safe-area-inset-bottom,4px)}
 }
+/* ===== Nút ủng hộ ===== */
+.donate-big{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:0 0 16px;padding:22px 16px;border:0;border-radius:22px;cursor:pointer;color:#fff;font:inherit;font-weight:900;font-size:clamp(1.4rem,4.6vw,2.3rem);letter-spacing:.5px;text-shadow:0 2px 6px #0005;background:linear-gradient(120deg,#ff3d7f,#ff8a3d,#ffcc33,#ff3d7f);background-size:300% 100%;box-shadow:0 10px 30px #ff3d7f66,inset 0 3px 0 #ffffff55;animation:donateFlow 6s linear infinite,donatePulse 2.2s ease-in-out infinite;transition:transform .15s}
+.donate-big small{font-size:clamp(.8rem,2.2vw,1rem);font-weight:700;opacity:.95;letter-spacing:0}
+.donate-big:hover{transform:translateY(-3px) scale(1.01)}.donate-big:active{transform:scale(.98)}
+@keyframes donateFlow{to{background-position:300% 0}}
+@keyframes donatePulse{50%{box-shadow:0 14px 44px #ff3d7faa,inset 0 3px 0 #ffffff55}}
+.donate-qr{display:block;width:min(300px,72vw);height:auto;margin:10px auto;border-radius:14px}
+.donate-code{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.donate-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.5rem;letter-spacing:3px;padding:4px 14px;border-radius:10px;background:#ffcc3333;border:2px dashed #ff8a3d}
+#thanks .card{text-align:center;padding:36px 20px;overflow:hidden;position:relative;min-height:360px}
+#thanks .heart{font-size:clamp(4rem,14vw,7rem);animation:heartBeat 1.1s ease-in-out infinite;display:inline-block}
+#thanks h2{font-size:clamp(1.6rem,5vw,2.6rem);margin:10px 0}
+#thanks .thanks-msg{font-size:clamp(1rem,2.6vw,1.25rem);white-space:pre-line;max-width:560px;margin:0 auto 12px}
+@keyframes heartBeat{15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}60%{transform:scale(1)}}
+.thanks-float{position:absolute;bottom:-40px;font-size:1.8rem;animation:floatUp 3.2s ease-in forwards;pointer-events:none}
+@keyframes floatUp{to{transform:translateY(-520px) rotate(25deg);opacity:0}}
+.gold-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.gold-list span{padding:5px 12px;border-radius:99px;background:linear-gradient(135deg,#ffd76a,#ffb13d);color:#4a2b00;font-weight:800}
+.don-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}
+.don-row code{font-weight:800;font-size:1.05rem;letter-spacing:1px}
+.don-row .sp{flex:1}
 </style></head><body>
 <div class="wrap">
 <div class="topbar">
@@ -246,6 +267,8 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 </div>
 
 <section id="home" class="scr">
+ <button class="donate-big" data-donate>💖 ỦNG HỘ TÁC GIẢ 💖<small>Một ly trà sữa giúp web chạy mãi — bấm để xem mã QR</small></button>
+ <div class="card" id="goldCard" hidden><h2 style="margin-top:0;text-align:center">🏅 Bảng vàng ủng hộ</h2><div class="gold-list" id="goldList"></div></div>
  <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" id="deviceApplyRow" style="margin-top:10px" hidden><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
 
  <!-- Mục 1: Bộ đề cộng đồng (mọi người xem; quản trị viên đăng nhập để chỉnh sửa) -->
@@ -306,6 +329,13 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 
  <div class="stats-grid" id="adminStats"></div>
 
+ <div class="card"><div class="row"><h2 style="margin:0">💖 Lượt báo ủng hộ <span id="donPendingBadge" class="pending-badge" hidden></span></h2><button class="btn sm sec" id="donRefresh" type="button">↻ Làm mới</button></div>
+  <p class="mut" style="margin:4px 0 8px">Web không tự biết tiền đã về. Mở app Momo/ngân hàng, tìm <b>mã riêng</b> trong nội dung chuyển tiền: có tiền thì bấm <b>Đã nhận</b> (người đó lên Bảng vàng), không thấy thì bấm <b>Không thấy</b>.</p>
+  <div id="donTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div><div id="donRows" class="mut">Đang tải…</div>
+  <details style="margin-top:10px"><summary><b>✏️ Lời nhắn dưới mã QR và lời cảm ơn</b></summary>
+   <label for="donateText" style="display:block;margin-top:8px"><b>Lời nhắn dưới mã QR</b> <span class="mut">(không bắt buộc)</span></label><input id="donateText" maxlength="300" placeholder="VD: Ủng hộ bao nhiêu cũng được nha!">
+   <label for="donateThanks" style="display:block;margin-top:8px"><b>Lời cảm ơn</b> <span class="mut">(hiện ở trang cảm ơn)</span></label><input id="donateThanks" maxlength="300" placeholder="VD: Cảm ơn bạn đã tiếp thêm động lực cho mình!">
+   <div style="margin-top:8px"><button class="btn sm" id="donateSave" type="button">💾 Lưu</button></div></details></div>
  <div class="card"><div class="row"><div><h2 style="margin:0">📱 Thiết bị người chơi</h2><p class="mut" style="margin:4px 0">Tích chọn nhiều thiết bị để duyệt/khóa cùng lúc. Danh sách tự cập nhật mà không làm nhảy trang.</p></div><div class="row" style="justify-content:flex-end"><label class="mut">Giới hạn mỗi người chơi <input id="deviceMax" type="number" min="1" max="20" value="3" style="width:70px"></label><button class="btn sm" id="saveDeviceMax">Lưu</button><button class="btn sm sec" id="refreshDeviceList">↻ Làm mới</button></div></div><div class="class-code-box"><b>🛡️ Duyệt thiết bị</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="gateToggle" type="button" disabled>Đang tải…</button><span class="mut" id="gateState"></span></div></div><div class="class-code-box"><b>🔑 Mã lớp tự duyệt</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="classCode" maxlength="32" autocomplete="off" placeholder="VD: VL11A" style="width:170px;text-transform:uppercase"><button class="btn sm sec" id="genClassCode" type="button">🎲 Tạo mã</button><button class="btn sm" id="saveClassCode" type="button">Lưu mã</button><button class="btn sm sec" id="offClassCode" type="button">Tắt</button></div><p class="mut" id="classCodeState" style="margin:6px 0 0">Đang tải…</p><p class="mut" style="margin:2px 0 0;font-size:.85em">Gửi mã cho học sinh: khi xin duyệt, nhập đúng mã sẽ được vào chơi ngay (vẫn tính giới hạn số máy). Lộ mã thì đổi mã mới hoặc bấm Tắt.</p></div><div id="deviceTabs" role="tablist" aria-label="Lọc trạng thái thiết bị"></div><input id="deviceSearch" type="search" placeholder="🔎 Tìm theo tên trên web, tên thật hoặc mã thiết bị…" style="margin-bottom:10px"><div id="deviceMsg" class="msg info" hidden></div><div id="deviceRows" aria-live="polite"></div></div>
 
  <!-- Quản lý Bộ đề cộng đồng -->
@@ -420,8 +450,14 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 
 <section id="result" class="scr" hidden>
  <div class="card" style="text-align:center"><div style="font-size:3rem" id="rEmo"></div><h2 id="rTitle"></h2><p id="rRemark"></p><div id="rStats"></div></div>
+ <button class="donate-big" data-donate>💖 ỦNG HỘ TÁC GIẢ 💖<small>Thấy web có ích? Ủng hộ một chút nhé!</small></button>
  <div class="card"><h2>🏆 Bảng xếp hạng</h2><div class="lbbox"></div></div>
  <button class="btn" id="bAgain">🔁 Chơi lại</button><button class="btn sec" id="bHome">Trang chủ</button>
+</section>
+
+<section id="thanks" class="scr" hidden>
+ <div class="card" id="thanksCard"><div class="heart">💖</div><h2>CẢM ƠN BẠN RẤT NHIỀU!</h2><p class="thanks-msg" id="thanksMsg"></p>
+  <p class="mut" id="thanksNote"></p><button class="btn" id="thanksHome">🏠 Về trang chủ</button></div>
 </section>
 
 <section id="lb" class="scr" hidden>
@@ -1293,7 +1329,62 @@ function renderDeviceAdminList(){
  setHtmlKeepScroll($('#deviceRows'),html);
 }
 // force=true: luôn vẽ lại. Tự làm mới định kỳ thì chỉ vẽ khi dữ liệu máy chủ thay đổi.
+/* ===== Ủng hộ (đối chiếu tay: web KHÔNG tự biết tiền đã về) ===== */
+const DONATE_QR='donate-qr.png'; // mã QR Momo của tác giả, nằm cùng thư mục với index.html
+const DONATE_THANKS_DEFAULT='Sự ủng hộ của bạn giúp web tiếp tục chạy và có thêm nhiều bộ đề mới.\nChúc bạn học tốt và đạt điểm thật cao! 🎓';
+let donateInfo={};
+function newDonateCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return 'UH'+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>a[x%a.length]).join('')}
+async function loadGoldBoard(){try{const d=await Supa.deviceCall('donate_board');const names=[...new Set((d.rows||[]).map(r=>r.player_name))];
+ $('#goldCard').hidden=!names.length;$('#goldList').innerHTML=names.map(n=>`<span>💛 ${esc(n)}</span>`).join('')}catch(e){}}
+async function openDonate(){
+ const ov=$('#modalOv'),box=$('#modalBox'),code=newDonateCode();ov.hidden=false;
+ Supa.deviceCall('donate_info').then(d=>{donateInfo=d||{};const t=$('#donateNote');if(t&&d&&d.text){t.textContent=d.text;t.hidden=false}}).catch(()=>{});
+ box.innerHTML=`<h2 style="margin-top:0;text-align:center">💖 Ủng hộ tác giả</h2><p class="mut" style="text-align:center;margin:0">Mở app Momo hoặc ngân hàng, quét mã bên dưới</p>
+  <img class="donate-qr" alt="Mã QR ủng hộ" src="${DONATE_QR}"><p id="donateNote" style="text-align:center;white-space:pre-line;margin:4px 0" hidden></p>
+  <p style="text-align:center;margin:10px 0 0"><b>Ghi mã này vào nội dung chuyển tiền</b> để tác giả biết bạn là ai:</p>
+  <div class="donate-code"><b id="donCode">${code}</b><button class="btn sm sec" id="donCopy" type="button">📋 Chép</button></div>
+  <label for="donName"><b>Tên hiện trên Bảng vàng</b></label><input id="donName" maxlength="30" placeholder="Tên hoặc biệt danh của bạn" value="${esc($('#name').value.trim())}">
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sec" id="donateLater">Để sau</button><button class="btn" id="donateDone">💖 Mình đã chuyển</button></div>`;
+ $('#donCopy').onclick=()=>{navigator.clipboard?.writeText(code).then(()=>{$('#donCopy').textContent='✅ Đã chép'}).catch(()=>{})};
+ $('#donateLater').onclick=()=>ov.hidden=true;
+ $('#donateDone').onclick=async()=>{
+  const name=$('#donName').value.replace(/\s+/g,' ').trim();if(!name){uiAlert('Thiếu tên','Hãy nhập tên để tác giả biết ai đã ủng hộ nhé.');$('#donName').focus();return}
+  const b=$('#donateDone');b.disabled=true;b.textContent='Đang gửi…';
+  try{const c=browserCredentials();await Supa.deviceCall('donate_claim',{code,player_name:name,browser_id:c.id});ov.hidden=true;showThanks(code)}
+  catch(e){b.disabled=false;b.textContent='💖 Mình đã chuyển';uiAlert('Chưa gửi được',e.message)}
+ };
+}
+function showThanks(code){
+ $('#thanksMsg').textContent=donateInfo.thanks||DONATE_THANKS_DEFAULT;
+ $('#thanksNote').textContent=`Mã ủng hộ của bạn: ${code}. Tác giả sẽ kiểm tra và xác nhận sớm — khi tiền đã về, tên bạn sẽ lên Bảng vàng ủng hộ.`;
+ show('thanks');window.scrollTo(0,0);try{beep([523,659,784,1047])}catch(e){}
+ const card=$('#thanksCard'),icons=['💖','💕','🎉','✨','🧋','🌟','💗'];
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<26;i++)setTimeout(()=>{const s=document.createElement('span');s.className='thanks-float';s.textContent=icons[i%icons.length];s.style.left=(Math.random()*92)+'%';s.style.animationDuration=(2.4+Math.random()*1.6)+'s';card.appendChild(s);setTimeout(()=>s.parentNode&&s.parentNode.removeChild(s),4200)},i*120);
+}
+$$('[data-donate]').forEach(b=>b.onclick=openDonate);
+$('#thanksHome').onclick=()=>show('home');
+// --- Quản trị: đối chiếu lượt báo ủng hộ ---
+let donRows=[],donTab='claimed',donAdminLoaded=false;
+const DON_TABS={claimed:'⏳ Chờ kiểm tra',confirmed:'✅ Đã nhận',rejected:'✗ Không thấy'};
+function renderDonAdmin(){
+ const cnt=k=>donRows.filter(r=>r.status===k).length,pend=cnt('claimed');
+ $('#donPendingBadge').hidden=!pend;$('#donPendingBadge').textContent=pend;
+ $('#donTabs').innerHTML=Object.entries(DON_TABS).map(([k,v])=>`<button class="btn sm ${k===donTab?'':'sec'}" data-dtab="${k}" type="button">${v} (${cnt(k)})</button>`).join('');
+ const list=donRows.filter(r=>r.status===donTab);
+ setHtmlKeepScroll($('#donRows'),list.length?list.map(r=>`<div class="don-row"><code>${esc(r.code)}</code><span><b>${esc(r.player_name)}</b></span><span class="mut">${new Date(r.created_at).toLocaleString('vi-VN')}</span><span class="sp"></span>${r.status!=='confirmed'?`<button class="btn sm" data-don="${r.id}" data-st="confirmed" type="button">✅ Đã nhận</button>`:''}${r.status!=='rejected'?`<button class="btn sm sec" data-don="${r.id}" data-st="rejected" type="button">✗ Không thấy</button>`:''}${r.status!=='claimed'?`<button class="btn sm sec" data-don="${r.id}" data-st="claimed" type="button">↩ Chờ lại</button>`:''}</div>`).join(''):`<p class="mut">Không có lượt nào trong mục “${DON_TABS[donTab]}”.</p>`);
+}
+async function loadDonAdmin(){try{const d=await Supa.deviceAdmin('admin_donations');donRows=d.rows||[];renderDonAdmin();donAdminLoaded=true}catch(e){$('#donRows').textContent='Không tải được: '+e.message}
+ try{const d=await Supa.deviceCall('donate_info');if(document.activeElement!==$('#donateText'))$('#donateText').value=d.text||'';if(document.activeElement!==$('#donateThanks'))$('#donateThanks').value=d.thanks||''}catch(e){}}
+$('#donTabs').addEventListener('click',e=>{const b=e.target.closest('[data-dtab]');if(b){donTab=b.dataset.dtab;renderDonAdmin()}});
+$('#donRows').addEventListener('click',async e=>{const b=e.target.closest('[data-don]');if(!b)return;const r=donRows.find(x=>x.id===b.dataset.don);if(!r)return;
+ const old=r.status;r.status=b.dataset.st;renderDonAdmin();
+ try{await Supa.deviceAdmin('admin_donation_set',{id:r.id,status:r.status});loadGoldBoard()}catch(err){r.status=old;renderDonAdmin();uiAlert('Không cập nhật được',err.message)}});
+$('#donRefresh').onclick=loadDonAdmin;
+$('#donateSave').onclick=async()=>{const b=$('#donateSave');b.disabled=true;
+ try{await Supa.deviceAdmin('admin_donate',{text:$('#donateText').value,thanks:$('#donateThanks').value});uiAlert('Đã lưu','Đã cập nhật lời nhắn và lời cảm ơn.')}
+ catch(e){uiAlert('Không lưu được',e.message)}finally{b.disabled=false}};
 async function loadDeviceAdmin(force=false){
+ if(!donAdminLoaded||force)loadDonAdmin();
  const list=$('#deviceRows');
  if(!list._html)setHtmlKeepScroll(list,'<p class="mut">Đang tải trạng thái thiết bị từ máy chủ…</p>');
  try{
@@ -2773,7 +2864,7 @@ function finish(){
   await loadResumeCard();
   renderPubDecks();
   Tracker.updateBadge();
-  await Cloud.init();LB.load();refreshDeviceApplyState();
+  await Cloud.init();LB.load();refreshDeviceApplyState();loadGoldBoard();
   await PubDecks.init();
   renderPubDecks();
   // Admin monitoring refresh is independent of the legacy cloud connection.
