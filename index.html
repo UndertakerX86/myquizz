@@ -377,7 +377,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
    <li>Click chọn trực tiếp vào đáp án bạn muốn trước khi hết giờ — hệ thống sẽ chấm điểm và tự động chuyển câu ngay lập tức.</li>
    <li>Câu hỏi có <b>đoạn đọc thông tin</b>: trên máy tính màn hình tách đôi — đoạn đọc bên trái, câu hỏi bên phải; trên điện thoại đoạn đọc thu gọn thành nút <b>📖 Đề bài / Mở rộng</b>, bấm để đọc toàn màn hình rồi đóng lại để trả lời.</li>
    <li><b>Ôn tập câu sai tự động:</b> Cứ sau mỗi <b>7 câu</b> (hoặc ở cuối ván), nếu bạn có câu làm sai, hệ thống sẽ cho bạn <b>làm lại ngay các câu vừa sai</b> để ghi nhớ sâu trước khi đi tiếp!</li>
-   <li>Đúng: +100 điểm, cộng thêm tối đa +50 nếu trả lời nhanh (làm lại câu sai được cộng +50 điểm ôn tập). Sai hoặc hết giờ: −20 điểm (không xuống dưới 0).</li>
+   <li>Đúng: +100 điểm, cộng thêm tối đa +50 nếu trả lời nhanh — tính theo số giây thực tế, nên chọn nhiều thời gian hơn không được thêm điểm (làm lại câu sai được cộng +50 điểm ôn tập). Sai hoặc hết giờ: −20 điểm (không xuống dưới 0).</li>
    <li>Cứ 5 câu bạn nhận 1 lượt quay gacha, tối đa 4 lượt mỗi ván.</li>
    <li>Giới hạn vật phẩm: nhân điểm tối đa ×3 cho câu kế tiếp; khiên tối đa 1; cộng giờ tối đa +10 giây.</li></ul>
   <table><tr><th>Độ hiếm</th><th>Vật phẩm</th><th>Tác dụng</th><th>Xác suất</th></tr><tbody id="gtab"></tbody></table></div>
@@ -1953,10 +1953,10 @@ const Decks={
   }
 };
 // Bảng xếp hạng chỉ nhận ván chơi đặt thời gian mỗi câu DƯỚI mức này (giây)
-const LB_MAX_SEC=30,LB_MAX_SEC_TF=60; // câu Đúng/Sai có 4 ý nên được nhiều thời gian hơn
+const LB_MAX_SEC=30; // chỉ giới hạn câu trắc nghiệm; câu Đúng/Sai chọn thời gian nào cũng được xếp hạng
 function updateSecLbHint(){
  const set=(id,ok,max)=>{const h=$(id);if(!h)return;h.textContent=ok?'🏆 Có ghi bảng xếp hạng':`⚠️ Không ghi bảng xếp hạng (cần dưới ${max} giây)`;h.style.color=ok?'':'var(--warn)'};
- set('#secLbHint',+$('#sec').value<LB_MAX_SEC,LB_MAX_SEC);set('#secTfLbHint',+$('#secTf').value<LB_MAX_SEC_TF,LB_MAX_SEC_TF)}
+ set('#secLbHint',+$('#sec').value<LB_MAX_SEC,LB_MAX_SEC);const t=$('#secTfLbHint');if(t)t.textContent='🏆 Mức nào cũng được xếp hạng'}
 $('#sec').addEventListener('change',updateSecLbHint);$('#secTf').addEventListener('change',updateSecLbHint);updateSecLbHint();
 const LB={
   rows:null,ok:false,err:'',sel:'',last:'',
@@ -2563,7 +2563,7 @@ addEventListener('keydown',e=>{
 
 function ask(resume=false){
  const q = G.curRetry ? G.curRetry : G.qs[G.i];
- if(!resume){G.sel=-1;G.tsel=[];G.lock=false;G.busy=false;G.total=(q.type==='tf'?(G.secTf||G.sec*2):G.sec)+(q.ctx&&!G.curRetry&&(G.i===0||G.qs[G.i-1].ctx!==q.ctx)?10:0)+G.bonusT;G.bonusT=0;G.dl=Date.now()+G.total*1000}
+ if(!resume){G.sel=-1;G.tsel=[];G.lock=false;G.busy=false;G.ctxT=(q.ctx&&!G.curRetry&&(G.i===0||G.qs[G.i-1].ctx!==q.ctx)?10:0);G.total=(q.type==='tf'?(G.secTf||G.sec*2):G.sec)+G.ctxT+G.bonusT;G.bonusT=0;G.dl=Date.now()+G.total*1000}
  else{G.lock=false;G.busy=false;G.tsel=Array.isArray(G.tsel)?G.tsel:[]}
  $('#stage').classList.remove('out');
  applyReading(q);
@@ -2608,6 +2608,9 @@ $('#gexit').onclick=async e=>{
  }
 };
 
+// Thưởng trả lời nhanh (tối đa +50) tính theo SỐ GIÂY THẬT đã dùng, không theo % thời gian đã chọn —
+// chọn nhiều giây hơn không được thêm điểm. Mốc: 15 giây (trắc nghiệm), 40 giây (Đúng/Sai), +10 giây nếu có đoạn đọc.
+function speedBonus(q,left){const ref=(q.type==='tf'?40:15)+(G.ctxT||0),used=Math.max(0,G.total-left);return Math.round(50*Math.max(0,1-used/ref))}
 function judge(timeout){
  if(G.lock)return;G.lock=true;clearInterval(timer);
  const isRetry = !!G.curRetry;
@@ -2634,7 +2637,7 @@ function judge(timeout){
    G.sc++;
    const good=!timeout&&q.o[G.sel]&&q.o[G.sel].ok;
    if(good){
-    const base=100+Math.round(50*left/G.total),pts=base*G.mult;G.score+=pts;G.ok++;
+    const base=100+speedBonus(q,left),pts=base*G.mult;G.score+=pts;G.ok++;
     html=`✅ Chính xác! +${pts} điểm${G.mult>1?` (×${G.mult})`:''}${base>140?' ⚡ Siêu nhanh!':''}`;
     G.mult=1;beep([660,880]);
    }else{
@@ -2681,7 +2684,7 @@ function judgeTF(timeout,q,isRetry){
   if(q.prac){html='📝 Câu luyện tập: tài liệu chưa nêu đủ đáp án Đúng/Sai nên không tính điểm.';beep([500])}
   else{
    G.sc++;
-   if(all){const base=100+Math.round(50*left/G.total),pts=base*G.mult;G.score+=pts;G.ok++;html=`✅ Đúng cả ${n} ý! +${pts} điểm${G.mult>1?` (×${G.mult})`:''}`;G.mult=1;beep([660,880])}
+   if(all){const base=100+speedBonus(q,left),pts=base*G.mult;G.score+=pts;G.ok++;html=`✅ Đúng cả ${n} ý! +${pts} điểm${G.mult>1?` (×${G.mult})`:''}`;G.mult=1;beep([660,880])}
    else{
     const pts=Math.round(120*frac);G.score+=pts;
     html=(timeout?'⏰ Hết giờ! ':'')+`Đúng ${right}/${n} ý → +${pts} điểm.`;
@@ -2751,13 +2754,13 @@ function finish(){
  Tracker.endSession(G.sessionId, 'completed');
 
  const time=Math.round((Date.now()-G.t0)/1000),acc=G.sc?G.ok/G.sc:0;
- const hasTf=G.qs.some(q=>q.type==='tf'),hasMc=G.qs.some(q=>q.type!=='tf'),secTf=G.secTf||G.sec*2;
- // Chỉ xét loại câu có trong bộ đề: đề toàn Đúng/Sai thì không cần giới hạn giây trắc nghiệm và ngược lại
- const lbOk=(!hasMc||+G.sec<LB_MAX_SEC)&&(!hasTf||secTf<LB_MAX_SEC_TF);
+ const hasMc=G.qs.some(q=>q.type!=='tf');
+ // Chỉ giới hạn giây của câu trắc nghiệm; bộ đề toàn Đúng/Sai thì luôn được xếp hạng
+ const lbOk=!hasMc||+G.sec<LB_MAX_SEC;
  if(lbOk)LB.add({name:G.name,score:G.score,time,deck:G.deckName,ok:G.ok,sc:G.sc,sec:hasMc?+G.sec:Math.min(+G.sec,LB_MAX_SEC-1)});
  const[em,rk]=acc>=.9?['🏆','Xuất sắc! Bạn nắm bài rất chắc.']:acc>=.7?['🎉','Rất tốt! Chỉ cần ôn thêm vài chỗ nữa.']:acc>=.5?['👍','Khá ổn! Hãy xem lại các câu sai và chơi lại nhé.']:['💪','Cố lên! Ôn lại đề cương rồi thử lại, bạn sẽ tiến bộ nhanh.'];
  $('#rEmo').textContent=em;$('#rTitle').textContent=`${G.name}: ${G.score} điểm`;$('#rRemark').textContent=rk;
- $('#rStats').innerHTML=`<p>Đúng lượt đầu: <b>${G.ok}/${G.sc}</b> câu${G.retryTotal?` · Đã ôn lại: <b>${G.retryDone}/${G.retryTotal}</b> câu sai`:''} · Thời gian <b>${time}s</b></p>${lbOk?'':`<p class="msg info">ℹ️ Ván này đặt ${[hasMc&&+G.sec>=LB_MAX_SEC?`<b>${G.sec} giây</b>/câu trắc nghiệm`:'',hasTf&&secTf>=LB_MAX_SEC_TF?`<b>${secTf} giây</b>/câu Đúng/Sai`:''].filter(Boolean).join(' và ')} nên không được ghi lên bảng xếp hạng. Chỉ xếp hạng khi chọn dưới ${LB_MAX_SEC} giây/câu trắc nghiệm và dưới ${LB_MAX_SEC_TF} giây/câu Đúng/Sai.</p>`}`;
+ $('#rStats').innerHTML=`<p>Đúng lượt đầu: <b>${G.ok}/${G.sc}</b> câu${G.retryTotal?` · Đã ôn lại: <b>${G.retryDone}/${G.retryTotal}</b> câu sai`:''} · Thời gian <b>${time}s</b></p>${lbOk?'':`<p class="msg info">ℹ️ Ván này đặt <b>${G.sec} giây</b>/câu trắc nghiệm nên không được ghi lên bảng xếp hạng. Chỉ xếp hạng khi chọn dưới ${LB_MAX_SEC} giây/câu trắc nghiệm.</p>`}`;
  $$('.lbbox').forEach(b=>b.innerHTML=LB.html());beep([523,659,784,1047]);show('result');
 }
 
