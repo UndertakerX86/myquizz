@@ -242,6 +242,9 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 .donate-big:hover{transform:translateY(-3px) scale(1.01)}.donate-big:active{transform:scale(.98)}
 @keyframes donateFlow{to{background-position:300% 0}}
 @keyframes donatePulse{50%{box-shadow:0 14px 44px #ff3d7faa,inset 0 3px 0 #ffffff55}}
+.donate-xbar{position:sticky;top:-4px;z-index:3;display:flex;justify-content:flex-end;margin:-6px -6px 0;pointer-events:none}
+.donate-x{pointer-events:auto;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer;color:#fff;background:#00000080;box-shadow:0 2px 8px #0006}
+.donate-x:hover{background:#000000b3}
 .donate-qr{display:block;width:min(300px,72vw);height:auto;margin:10px auto;border-radius:14px}
 .donate-code{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .donate-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.5rem;letter-spacing:3px;padding:4px 14px;border-radius:10px;background:#ffcc3333;border:2px dashed #ff8a3d}
@@ -1339,18 +1342,18 @@ async function loadGoldBoard(){try{const d=await Supa.deviceCall('donate_board')
 async function openDonate(intro){
  const ov=$('#modalOv'),box=$('#modalBox'),code=newDonateCode();ov.hidden=false;
  Supa.deviceCall('donate_info').then(d=>{donateInfo=d||{};const t=$('#donateNote');if(t&&d&&d.text){t.textContent=d.text;t.hidden=false}}).catch(()=>{});
- box.innerHTML=`<h2 style="margin-top:0;text-align:center">💖 Ủng hộ tác giả</h2>${typeof intro==='string'?`<p style="text-align:center;margin:0 0 6px">${intro}</p>`:''}<p class="mut" style="text-align:center;margin:0">Mở app Momo hoặc ngân hàng, quét mã bên dưới</p>
+ box.innerHTML=`<div class="donate-xbar"><button class="donate-x" id="donateX" type="button" aria-label="Đóng hộp ủng hộ">✕ Đóng</button></div><h2 style="margin-top:0;text-align:center">💖 Ủng hộ tác giả</h2>${typeof intro==='string'?`<p style="text-align:center;margin:0 0 6px">${intro}</p>`:''}<p class="mut" style="text-align:center;margin:0">Mở app Momo hoặc ngân hàng, quét mã bên dưới</p>
   <img class="donate-qr" alt="Mã QR ủng hộ" src="${DONATE_QR}"><p id="donateNote" style="text-align:center;white-space:pre-line;margin:4px 0" hidden></p>
   <p style="text-align:center;margin:10px 0 0"><b>Ghi mã này vào nội dung chuyển tiền</b> để tác giả biết bạn là ai:</p>
   <div class="donate-code"><b id="donCode">${code}</b><button class="btn sm sec" id="donCopy" type="button">📋 Chép</button></div>
   <label for="donName"><b>Tên hiện trên Bảng vàng</b></label><input id="donName" maxlength="30" placeholder="Tên hoặc biệt danh của bạn" value="${esc($('#name').value.trim())}">
   <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sec" id="donateLater">Để sau</button><button class="btn" id="donateDone">💖 Mình đã chuyển</button></div>`;
  $('#donCopy').onclick=()=>{navigator.clipboard?.writeText(code).then(()=>{$('#donCopy').textContent='✅ Đã chép'}).catch(()=>{})};
- $('#donateLater').onclick=()=>ov.hidden=true;
+ $('#donateLater').onclick=$('#donateX').onclick=()=>ov.hidden=true;
  $('#donateDone').onclick=async()=>{
   const name=$('#donName').value.replace(/\s+/g,' ').trim();if(!name){uiAlert('Thiếu tên','Hãy nhập tên để tác giả biết ai đã ủng hộ nhé.');$('#donName').focus();return}
   const b=$('#donateDone');b.disabled=true;b.textContent='Đang gửi…';
-  try{const c=browserCredentials();await Supa.deviceCall('donate_claim',{code,player_name:name,browser_id:c.id});ov.hidden=true;Store.set('qz.donatedAt',Date.now());showThanks(code)}
+  try{const c=browserCredentials();await Supa.deviceCall('donate_claim',{code,player_name:name,browser_id:c.id});ov.hidden=true;showThanks(code)}
   catch(e){b.disabled=false;b.textContent='💖 Mình đã chuyển';uiAlert('Chưa gửi được',e.message)}
  };
 }
@@ -1362,12 +1365,18 @@ function showThanks(code){
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<26;i++)setTimeout(()=>{const s=document.createElement('span');s.className='thanks-float';s.textContent=icons[i%icons.length];s.style.left=(Math.random()*92)+'%';s.style.animationDuration=(2.4+Math.random()*1.6)+'s';card.appendChild(s);setTimeout(()=>s.parentNode&&s.parentNode.removeChild(s),4200)},i*120);
 }
 $$('[data-donate]').forEach(b=>b.onclick=()=>openDonate());
+// Hộp ủng hộ: bấm ra ngoài hộp hoặc phím Esc cũng đóng (chỉ áp dụng cho hộp ủng hộ)
+$('#modalOv').addEventListener('click',e=>{if(e.target===e.currentTarget&&$('#donateX'))e.currentTarget.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modalOv').hidden&&$('#donateX'))$('#modalOv').hidden=true});
 // Tự mời ủng hộ sau khi chơi xong: ván thứ 3, rồi cứ 4 ván một lần (7, 11, 15…).
-// Ai đã báo "Mình đã chuyển" thì 30 ngày sau mới mời lại.
-function maybeAskDonate(){
+// Không áp dụng cho máy đã đăng nhập quản trị. Chỉ thôi mời khi quản trị viên đã bấm "Đã nhận"
+// cho một lượt ủng hộ của máy này (bấm "Mình đã chuyển" thôi thì vẫn mời tiếp).
+function isAdminDevice(){try{if(!Supa.session)Supa.loadSession();return Supa.session?.user?.id===SUPABASE_ADMIN_UID}catch(e){return false}}
+async function maybeAskDonate(){
+ if(isAdminDevice()||Store.get('qz.donateConfirmed',false))return;
  const n=(Store.get('qz.gamesDone',0)|0)+1;Store.set('qz.gamesDone',n);
  if(n<3||(n-3)%4)return;
- if(Date.now()-(Store.get('qz.donatedAt',0)||0)<30*864e5)return;
+ try{const d=await Supa.deviceCall('donate_status',{browser_id:browserCredentials().id});if(d.confirmed){Store.set('qz.donateConfirmed',true);return}}catch(e){}
  setTimeout(()=>{if(!$('#result').hidden&&$('#modalOv').hidden)openDonate(`🎉 Bạn đã chơi xong <b>${n} ván</b> rồi! Nếu thấy web giúp bạn ôn bài tốt hơn, ủng hộ tác giả một ly trà sữa nhé 🧋`)},1800);
 }
 $('#thanksHome').onclick=()=>show('home');
