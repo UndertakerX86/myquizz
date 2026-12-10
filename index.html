@@ -268,7 +268,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 
 <section id="home" class="scr">
  <button class="donate-big" data-donate>💖 ỦNG HỘ TÁC GIẢ 💖<small>Một ly trà sữa giúp web chạy mãi — bấm để xem mã QR</small></button>
- <div class="card" id="goldCard" hidden><h2 style="margin-top:0;text-align:center">🏅 Bảng vàng ủng hộ</h2><div class="gold-list" id="goldList"></div></div>
+ <div class="card" id="goldCard"><h2 style="margin-top:0;text-align:center">🏅 Bảng vàng ủng hộ</h2><div class="gold-list" id="goldList"><span class="mut" style="background:none;color:var(--mut);font-weight:600">Chưa có ai — hãy là người đầu tiên! 💛</span></div></div>
  <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" id="deviceApplyRow" style="margin-top:10px" hidden><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
 
  <!-- Mục 1: Bộ đề cộng đồng (mọi người xem; quản trị viên đăng nhập để chỉnh sửa) -->
@@ -1335,7 +1335,7 @@ const DONATE_THANKS_DEFAULT='Sự ủng hộ của bạn giúp web tiếp tục 
 let donateInfo={};
 function newDonateCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return 'UH'+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>a[x%a.length]).join('')}
 async function loadGoldBoard(){try{const d=await Supa.deviceCall('donate_board');const names=[...new Set((d.rows||[]).map(r=>r.player_name))];
- $('#goldCard').hidden=!names.length;$('#goldList').innerHTML=names.map(n=>`<span>💛 ${esc(n)}</span>`).join('')}catch(e){}}
+ $('#goldList').innerHTML=names.length?names.map(n=>`<span>💛 ${esc(n)}</span>`).join(''):'<span class="mut" style="background:none;color:var(--mut);font-weight:600">Chưa có ai — hãy là người đầu tiên! 💛</span>'}catch(e){}}
 async function openDonate(){
  const ov=$('#modalOv'),box=$('#modalBox'),code=newDonateCode();ov.hidden=false;
  Supa.deviceCall('donate_info').then(d=>{donateInfo=d||{};const t=$('#donateNote');if(t&&d&&d.text){t.textContent=d.text;t.hidden=false}}).catch(()=>{});
